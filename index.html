@@ -1653,7 +1653,7 @@ cargo build --release</pre>
   <footer>
     <div class="container footer-flex">
       <div>&copy; 2026 <strong>Md. Alamin</strong> (PDFpori) &bull; Free &amp; Open Source Software (MIT)</div>
-      <div class="visitor-badge" aria-label="Site visitors counter" title="Site visits saved incrementally in your browser">
+      <div class="visitor-badge" aria-label="Site visitors counter" title="Permanent global site visitor count">
         <span class="visitor-dot" aria-hidden="true"></span>
         <span>Site Visitors:</span>
         <span id="site-visitor-count" class="visitor-count">50+</span>
@@ -1833,25 +1833,56 @@ cargo build --release</pre>
     }
 
     function initSiteVisitorCounter() {
-      const STORAGE_KEY = "pdfpori_site_visitors";
+      const STORAGE_KEY = "pdfpori_site_visitors_global";
       const BASE_COUNT = 50;
-      let count = BASE_COUNT;
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw === null) {
-          count = BASE_COUNT;
-        } else {
-          const parsed = parseInt(raw, 10);
-          count = Number.isFinite(parsed) && parsed >= BASE_COUNT ? parsed + 1 : BASE_COUNT + 1;
-        }
-        localStorage.setItem(STORAGE_KEY, String(count));
-      } catch (e) {
-        count = BASE_COUNT;
-      }
+      const COUNTER_URL = "https://abacus.jasoncameron.dev/hit/alaminprincesarker-pdfpori/site-visitors";
       const el = document.getElementById("site-visitor-count");
-      if (el) {
-        el.textContent = `${count.toLocaleString()}+`;
-      }
+
+      const readCached = () => {
+        try {
+          const parsed = parseInt(localStorage.getItem(STORAGE_KEY) || "", 10);
+          return Number.isFinite(parsed) && parsed >= BASE_COUNT ? parsed : BASE_COUNT;
+        } catch (e) {
+          return BASE_COUNT;
+        }
+      };
+
+      const saveCached = (val) => {
+        try {
+          localStorage.setItem(STORAGE_KEY, String(val));
+        } catch (e) {}
+      };
+
+      const render = (val) => {
+        if (el) el.textContent = `${val.toLocaleString()}+`;
+      };
+
+      // Show last known permanent count immediately (prevents flash back to 50+)
+      const initialCached = readCached();
+      render(initialCached);
+
+      // Permanently increment & fetch global count across all browsers, devices, and site updates
+      fetch(COUNTER_URL, { method: "GET", cache: "no-store", mode: "cors" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          const rawVal = data && typeof data.value === "number" ? data.value : null;
+          if (rawVal === null || !Number.isFinite(rawVal) || rawVal < 1) {
+            throw new Error("Invalid counter response");
+          }
+          // Visit #1 -> 50+, Visit #2 -> 51+, Visit #3 -> 52+, permanently persisted on server
+          const permanentTotal = BASE_COUNT + Math.max(0, Math.floor(rawVal) - 1);
+          const displayCount = Math.max(initialCached, permanentTotal);
+          saveCached(displayCount);
+          render(displayCount);
+        })
+        .catch(() => {
+          // Offline / blocked network fallback: still persist increment locally
+          let hadSaved = false;
+          try { hadSaved = localStorage.getItem(STORAGE_KEY) !== null; } catch (e) {}
+          const fallbackNext = hadSaved ? initialCached + 1 : BASE_COUNT;
+          saveCached(fallbackNext);
+          render(fallbackNext);
+        });
     }
 
     function initScreenshotShowcase() {
