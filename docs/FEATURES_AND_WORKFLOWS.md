@@ -1,4 +1,4 @@
-# PDFForge Studio — Features, State Flows & Packaging Guide
+# PDFpori — Features, State Flows & Packaging Guide
 
 > Detailed operational reference explaining how each user-facing workflow runs end-to-end across Rust and the UI bundle.
 
@@ -7,7 +7,7 @@
 ## 1. Window Modes, Full Screen Presentation & Scrolling Restoration
 
 ### 1.1 State Ownership
-- **Rust (`src-rust/main.rs`)**: Owns OS window placement (`was_maximized_before_fs`, `last_fullscreen`), calls `window.set_maximized(...)` / `window.set_fullscreen(...)`, resizes WebView2 client bounds (`sync_webview_bounds`), restores input focus (`window.set_focus()` + `webview.focus()`), and pushes `__pdfforgeNotifyFullScreen` & `__pdfforgeNotifyMaximized`.
+- **Rust (`src-rust/main.rs`)**: Owns OS window placement (`was_maximized_before_fs`, `last_fullscreen`), calls `window.set_maximized(...)` / `window.set_fullscreen(...)`, resizes WebView2 client bounds (`sync_webview_bounds`), restores input focus (`window.set_focus()` + `webview.focus()`), and pushes `__pdfporiNotifyFullScreen` & `__pdfporiNotifyMaximized`.
 - **Store (`qt`)**: Holds `isFullScreen`, `isMaximized`, `setIsFullScreen`, `toggleFullScreen`. Calls `window.electronAPI.setFullScreen(next)` directly so React and Win32 never drift out of sync.
 - **Document Tab (`b6`)**: Holds local `viewMode` (`ee`: `"continuous"` | `"two-page"` | `"single"`) synchronized with `openTabs[active].viewMode`.
 
@@ -19,7 +19,7 @@
 
 ### 1.3 Exiting Full Screen -> Normal Window Restoration
 1. Pressing `Esc`, `Ctrl+L`, `F11`, or clicking `Exit` / `c6` Toggle routes through `qt.toggleFullScreen()` -> Rust `SetFullScreen(false)`.
-2. Rust clears `window.set_fullscreen(None)`, immediately restores `window.set_maximized(true)` if `was_maximized_before_fs` was true, calls `sync_webview_bounds`, restores OS & WebView2 focus (`window.set_focus()` + `webview.focus()`), requests redraw, and pushes BOTH `__pdfforgeNotifyFullScreen(false)` and `__pdfforgeNotifyMaximized` plus `resize` events.
+2. Rust clears `window.set_fullscreen(None)`, immediately restores `window.set_maximized(true)` if `was_maximized_before_fs` was true, calls `sync_webview_bounds`, restores OS & WebView2 focus (`window.set_focus()` + `webview.focus()`), requests redraw, and pushes BOTH `__pdfporiNotifyFullScreen(false)` and `__pdfporiNotifyMaximized` plus `resize` events.
 3. In `b6`:
    - `presNavRef` cleanup removes all fullscreen capture-phase `wheel` / `touch*` listeners immediately.
    - Because `ee` was preserved (`"continuous"` or `"two-page"`), all pages re-mount immediately.
@@ -30,7 +30,7 @@
 ### 1.4 Keyboard Shortcuts Summary
 | Shortcut | Action | Handler |
 |---|---|---|
-| `Ctrl+O` | Open one or multiple PDF documents into tabs (`__pdfforgePickAndOpenPDFs`) | `GR`, `C6` |
+| `Ctrl+O` | Open one or multiple PDF documents into tabs (`__pdfporiPickAndOpenPDFs`) | `GR`, `C6` |
 | `Ctrl+W` | Close active document tab | `GR`, `C6` |
 | `Ctrl+S` / `Ctrl+Shift+S` | Save / Save As | `C6` |
 | `Ctrl+P` | Open Print Studio Modal | `C6` -> `b6` |
@@ -97,14 +97,14 @@
    ```
 3. Verify zero static `WebView2Loader.dll` import table dependency:
    ```powershell
-   objdump -p target\release\PDFForge-Rust.exe | Select-String "DLL Name:"
+   objdump -p target\release\PDFpori-Rust.exe | Select-String "DLL Name:"
    ```
-4. Update `release\` executables & installers (`PDFForge.exe`, `PDFForge-Rust.exe`, `PDFForge-Setup-1.0.0-Windows-x64.exe`, `Uninstall-PDFForge.exe`), touch old timestamps on `WebView2Loader.dll`, and package `PDFForge-1.0.0-Windows-x64-Portable.zip` and `PDFForge-1.0.0-macOS-Installer.zip` using `tar -a -c -f`.
-5. Verify uninstaller (`Uninstall-PDFForge.exe --uninstall-silent` deletes `%LOCALAPPDATA%\Programs\PDFForge`, shortcuts, and registry entries cleanly with exit code 0), then run silent install (`PDFForge-Setup-1.0.0-Windows-x64.exe --install-silent`), verify Control Panel registration (`Md. Alamin (PDFForge Studio)`), `.pdf` file associations, shortcuts, and launch stability.
+4. Update `release\` executables & installers (`PDFpori.exe`, `PDFpori-Rust.exe`, `PDFpori-Setup-1.0.0-Windows-x64.exe`, `Uninstall-PDFpori.exe`), touch old timestamps on `WebView2Loader.dll`, and package `PDFpori-1.0.0-Windows-x64-Portable.zip` and `PDFpori-1.0.0-macOS-Installer.zip` using `tar -a -c -f`.
+5. Verify uninstaller (`Uninstall-PDFpori.exe --uninstall-silent` deletes `%LOCALAPPDATA%\Programs\PDFpori`, shortcuts, and registry entries cleanly with exit code 0), then run silent install (`PDFpori-Setup-1.0.0-Windows-x64.exe --install-silent`), verify Control Panel registration (`Md. Alamin (PDFpori)`), `.pdf` file associations, shortcuts, and launch stability.
 
 ### 5.3 App Publishing & Maintenance Notes
 - **Publisher**: Md. Alamin (`alaminprincesarker@gmail.com`)
-- **Package ID**: `com.alamin.pdfforge.studio`
+- **Package ID**: `com.alamin.pdfpori`
 - **Stack**: Rust (`tao` + `wry` WebView2 / WKWebView), React 18 UI, PDF.js, pdf-lib
 - **Manifest**: `src-rust/app.manifest` embeds Win10/11 `<compatibility>`, `<trustInfo level="asInvoker">`, PerMonitorV2 DPI awareness, and long-path support so Windows Smart App / PCA compatibility checks recognize native install/uninstall lifecycle cleanly.
 
@@ -113,10 +113,10 @@
 ## 6. v1.0.1 Release Enhancements
 
 - **Clickable Links & Add Link Tool**: `a6` extracts native PDF `Link` annotations (`url`, `unsafeUrl`, `dest`) via `getAnnotations({ intent: "display" })` for one-click external URL launch (`openExternalUrl` via PowerShell `Start-Process`) or internal destination jumps. The `Add Link` tool in `g6` / `n6` lets users place custom URL or page-jump links persisted cleanly into saved PDFs via `a5.applyAnnotations`.
-- **Natural Printing (`y6`)**: Only `Save as PDF (PDFForge)` opens a file-save dialog; `Microsoft Print to PDF` and physical printers render full page + annotation canvases cleanly, attach `onafterprint` cleanup (with 180s failsafe), close the modal, and restore window & viewer scroll focus.
+- **Natural Printing (`y6`)**: Only `Save as PDF (PDFpori)` opens a file-save dialog; `Microsoft Print to PDF` and physical printers render full page + annotation canvases cleanly, attach `onafterprint` cleanup (with 180s failsafe), close the modal, and restore window & viewer scroll focus.
 - **Unified Redo/Undo (`b6`, `n6`, `QR`)**: Tracks `{ anns, rot }` snapshots across annotations, rotation (`kt`), single-step drag/resize commits, inline text blur commits, and untouched `pageTextEdit` cleanup, reflected in `canUndo`/`canRedo` toolbar buttons.
 - **Unique Icons (`#5`)**: `Continuous Vertical Scrolling` (`vsI`), `Organize Pages` (`opI`), `Document Properties & Layers` (`ql`), and `Add Link` (`lkI`) each use distinct icons.
-- **GitHub Self-Updater (`#4`)**: `installer.rs` terminates lingering `PDFForge.exe` locks on silent install/update, retries binary copy, and supports optional background `autoInstallUpdates` or one-click banner **Auto-Update Now**.
-- **Single-Window Multi-Tab & Responsive Auto Fit-to-Window (`#6`, `#7`)**: `/app/ready` drains early multi-click `OpenFiles` IPC paths after React mounts (`Applications\PDFForge.exe` shell verb registered in HKCU), and newly opened PDFs open fitted cleanly to window width with tightened outer margins and `ResizeObserver` adaptation.
+- **GitHub Self-Updater (`#4`)**: `installer.rs` terminates lingering `PDFpori.exe` locks on silent install/update, retries binary copy, and supports optional background `autoInstallUpdates` or one-click banner **Auto-Update Now**.
+- **Single-Window Multi-Tab & Responsive Auto Fit-to-Window (`#6`, `#7`)**: `/app/ready` drains early multi-click `OpenFiles` IPC paths after React mounts (`Applications\PDFpori.exe` shell verb registered in HKCU), and newly opened PDFs open fitted cleanly to window width with tightened outer margins and `ResizeObserver` adaptation.
 
 

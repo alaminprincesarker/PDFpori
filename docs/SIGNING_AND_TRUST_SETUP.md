@@ -12,13 +12,13 @@ Microsoft Defender SmartScreen checks every downloaded `.exe` against two signal
 ## What Has Been Implemented in This Repo
 
 1. **Windows Clean Install & Zone.Identifier Stripping** ([`src-rust/installer.rs`](../src-rust/installer.rs))
-   - During install and in-app GitHub auto-updates, PDFForge automatically strips `:Zone.Identifier` (Mark-of-the-Web) streams from `PDFForge.exe`, `Uninstall-PDFForge.exe`, and `WebView2Loader.dll` so installed executables never carry browser quarantine warnings.
+   - During install and in-app GitHub auto-updates, PDFpori automatically strips `:Zone.Identifier` (Mark-of-the-Web) streams from `PDFpori.exe`, `Uninstall-PDFpori.exe`, and `WebView2Loader.dll` so installed executables never carry browser quarantine warnings.
 2. **Windows Authenticode Code Signing Script** ([`scripts/sign-windows.ps1`](../scripts/sign-windows.ps1))
    - Signs all Windows binaries with SHA-256 Authenticode + RFC 3161 DigiCert timestamping.
-   - Supports any commercial/CA `.pfx` (`WINDOWS_PFX_PATH` / `WINDOWS_PFX_PASSWORD`), or creates & trusts `Md. Alamin (PDFForge Studio)` locally on your development/team PCs (`Md-Alamin-PDFForge-Publisher.cer`).
-3. **macOS Hardened Runtime, WebKit Entitlements & Quarantine Cleanup** ([`release/macos/entitlements.plist`](../release/macos/entitlements.plist), [`release/macos/Install-PDFForge-macOS.command`](../release/macos/Install-PDFForge-macOS.command))
+   - Supports any commercial/CA `.pfx` (`WINDOWS_PFX_PATH` / `WINDOWS_PFX_PASSWORD`), or creates & trusts `Md. Alamin (PDFpori)` locally on your development/team PCs (`Md-Alamin-PDFpori-Publisher.cer`).
+3. **macOS Hardened Runtime, WebKit Entitlements & Quarantine Cleanup** ([`release/macos/entitlements.plist`](../release/macos/entitlements.plist), [`release/macos/Install-PDFpori-macOS.command`](../release/macos/Install-PDFpori-macOS.command))
    - Clears `com.apple.quarantine` attributes (`xattr -cr`) on install.
-   - Signs `PDFForge.app` with Hardened Runtime + required WKWebView entitlements (`--options runtime --entitlements`), using your `Developer ID Application` certificate when available or Apple Silicon compatible ad-hoc signing (`--sign -`) so M1–M4 Macs never reject execution.
+   - Signs `PDFpori.app` with Hardened Runtime + required WKWebView entitlements (`--options runtime --entitlements`), using your `Developer ID Application` certificate when available or Apple Silicon compatible ad-hoc signing (`--sign -`) so M1–M4 Macs never reject execution.
 4. **Automated CI Signing + Apple Notarization** ([`.github/workflows/release.yml`](../.github/workflows/release.yml))
    - Builds **Windows x64** + **macOS Universal (`aarch64` + `x86_64`)** `.app`, `.dmg`, and `.zip`.
 
@@ -27,7 +27,7 @@ Microsoft Defender SmartScreen checks every downloaded `.exe` against two signal
 ## How to Remove Warnings for Everyone Worldwide (Free / Official Options)
 
 ### Option A — Windows (Removes `Unknown publisher` & SmartScreen Worldwide)
-- **Free for Open Source (`pdfforge-studio`)**: Apply at **[SignPath.io Foundation](https://signpath.org/)** (free Authenticode code signing for OSS GitHub repos).
+- **Free for Open Source (`PDFpori`)**: Apply at **[SignPath.io Foundation](https://signpath.org/)** (free Authenticode code signing for OSS GitHub repos).
 - **Microsoft Official**: **[Azure Trusted Signing](https://learn.microsoft.com/en-us/azure/trusted-signing/)** (~$9.99/month, removes SmartScreen immediately).
 - Add these GitHub repository **Actions Secrets** (`Settings -> Secrets and variables -> Actions`):
   - For Azure Trusted Signing: `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TS_ENDPOINT`, `AZURE_TS_ACCOUNT`, `AZURE_TS_PROFILE`
@@ -49,10 +49,10 @@ Microsoft Defender SmartScreen checks every downloaded `.exe` against two signal
 ## Current User Workaround (Before Adding CA/Apple Secrets)
 - **Windows SmartScreen**: Click **More info** -> **Run anyway**, OR run in PowerShell:
   ```powershell
-  Unblock-File "$env:USERPROFILE\Downloads\PDFForge-Setup-1.0.0-Windows-x64.exe"
+  Unblock-File "$env:USERPROFILE\Downloads\PDFpori-Setup-1.0.0-Windows-x64.exe"
   ```
-- **macOS Gatekeeper**: Double-click `Install-PDFForge-macOS.command` (which strips quarantine and signs locally for Apple Silicon), OR run:
+- **macOS Gatekeeper**: Double-click `Install-PDFpori-macOS.command` (which strips quarantine and signs locally for Apple Silicon), OR run:
   ```bash
-  xattr -dr com.apple.quarantine "/Applications/PDFForge.app"
+  xattr -dr com.apple.quarantine "/Applications/PDFpori.app"
   ```
 

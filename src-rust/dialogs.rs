@@ -192,13 +192,13 @@ pub fn open_external_url(url: &str) -> bool {
 pub fn pick_update_package() -> serde_json::Value {
     #[cfg(target_os = "windows")]
     let picked = rfd::FileDialog::new()
-        .set_title("Select PDFForge Update Package (.exe)")
-        .add_filter("PDFForge Installer / Executable", &["exe"])
+        .set_title("Select PDFpori Update Package (.exe)")
+        .add_filter("PDFpori Installer / Executable", &["exe"])
         .pick_file();
     #[cfg(target_os = "macos")]
     let picked = rfd::FileDialog::new()
-        .set_title("Select PDFForge Update Package (.dmg / .app)")
-        .add_filter("PDFForge Update Package", &["dmg", "pkg", "zip", "app"])
+        .set_title("Select PDFpori Update Package (.dmg / .app)")
+        .add_filter("PDFpori Update Package", &["dmg", "pkg", "zip", "app"])
         .pick_file();
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     let picked: Option<std::path::PathBuf> = None;
@@ -251,7 +251,7 @@ pub fn list_printers() -> Vec<String> {
     for fallback in [
         "Microsoft Print to PDF",
         "Microsoft XPS Document Writer",
-        "Save as PDF (PDFForge)",
+        "Save as PDF (PDFpori)",
     ] {
         if !printers.iter().any(|p| p.eq_ignore_ascii_case(fallback)) {
             printers.push(fallback.to_string());
@@ -282,7 +282,7 @@ pub fn print_images_direct(
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis())
         .unwrap_or(0);
-    let tmp_dir = std::env::temp_dir().join(format!("pdfforge_print_{}_{}", std::process::id(), stamp));
+    let tmp_dir = std::env::temp_dir().join(format!("pdfpori_print_{}_{}", std::process::id(), stamp));
     std::fs::create_dir_all(&tmp_dir)
         .map_err(|e| format!("Failed to prepare temporary print spool folder: {}", e))?;
 
@@ -334,7 +334,7 @@ Add-Type -AssemblyName System.Drawing
 $files = Get-Content -LiteralPath '{list_path}' | Where-Object {{ $_ -and (Test-Path -LiteralPath $_) }}
 if (-not $files -or $files.Count -eq 0) {{ throw 'No print images staged.' }}
 $pd = New-Object System.Drawing.Printing.PrintDocument
-$pd.DocumentName = 'PDFForge Studio Document'
+$pd.DocumentName = 'PDFpori Document'
 $pd.PrintController = New-Object System.Drawing.Printing.StandardPrintController
 $targetPrinter = '{printer}'
 if ($targetPrinter -and $targetPrinter.Length -gt 0) {{
@@ -478,7 +478,7 @@ try {{
     #[cfg(target_os = "macos")]
     let res = {
         let mut cmd = Command::new("lp");
-        if !printer_name.trim().is_empty() && !printer_name.contains("PDFForge") {
+        if !printer_name.trim().is_empty() && !printer_name.contains("PDFpori") {
             cmd.args(["-d", printer_name.trim()]);
         }
         cmd.args(["-n", &copies_clamped.to_string()]);

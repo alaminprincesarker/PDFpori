@@ -1,4 +1,4 @@
-// PDFForge Studio — Shared GPU-Only Motion Helpers (Interruptible, Reduced-Motion Aware)
+// PDFpori — Shared GPU-Only Motion Helpers (Interruptible, Reduced-Motion Aware)
 
 const EASE_OUT = "cubic-bezier(0.2, 0, 0, 1)";
 const EASE_IN = "cubic-bezier(0.4, 0, 1, 1)";
@@ -247,11 +247,11 @@ export function restoreFocus(prevEl) {
 }
 
 export function initTooltipManager() {
-  if (typeof window === "undefined" || window.__pdfforgeTooltipInit) return;
-  window.__pdfforgeTooltipInit = true;
+  if (typeof window === "undefined" || window.__pdfporiTooltipInit) return;
+  window.__pdfporiTooltipInit = true;
 
   const tip = document.createElement("div");
-  tip.id = "pdfforge-tooltip";
+  tip.id = "pdfpori-tooltip";
   tip.setAttribute("role", "tooltip");
   document.body.appendChild(tip);
 
@@ -268,9 +268,21 @@ export function initTooltipManager() {
   };
 
   const showFor = (el) => {
-    const text = el.getAttribute("data-pdfforge-tip");
+    const text = el.getAttribute("data-pdfpori-tip");
     if (!text) return;
-    tip.textContent = text;
+    // Format "Action Name (Shortcut)" cleanly with a keyboard shortcut pill
+    const m = text.match(/^(.*?)\s*\(([^()]{1,26})\)\s*$/);
+    if (m && m[1].trim() && /[A-Z0-9]|Ctrl|Alt|Shift|Esc|Pg|F\d|Tab|Enter/i.test(m[2])) {
+      tip.textContent = "";
+      const lbl = document.createElement("span");
+      lbl.textContent = m[1].trim();
+      const kbd = document.createElement("span");
+      kbd.className = "pf-tip-key";
+      kbd.textContent = m[2].trim();
+      tip.append(lbl, kbd);
+    } else {
+      tip.textContent = text;
+    }
     tip.style.left = "-9999px";
     tip.style.top = "-9999px";
     tip.classList.add("is-visible");
@@ -293,14 +305,14 @@ export function initTooltipManager() {
 
   const harvestTitle = (target) => {
     if (!target || typeof target.closest !== "function") return null;
-    const host = target.closest("[title], [data-pdfforge-tip]");
+    const host = target.closest("[title], [data-pdfpori-tip]");
     if (!host) return null;
     const nativeTitle = host.getAttribute("title");
     if (nativeTitle) {
-      host.setAttribute("data-pdfforge-tip", nativeTitle);
+      host.setAttribute("data-pdfpori-tip", nativeTitle);
       host.removeAttribute("title");
     }
-    return host.getAttribute("data-pdfforge-tip") ? host : null;
+    return host.getAttribute("data-pdfpori-tip") ? host : null;
   };
 
   document.addEventListener(
@@ -346,7 +358,7 @@ let splashDismissed = false;
 export function dismissSplash(immediate = false) {
   if (splashDismissed) return;
   splashDismissed = true;
-  const splash = document.getElementById("pdfforge-splash");
+  const splash = document.getElementById("pdfpori-splash");
   const root = document.getElementById("root");
   const reduced = isReducedMotion();
   if (root && !immediate && !reduced) {
@@ -415,7 +427,7 @@ const MotionAPI = {
 };
 
 if (typeof window !== "undefined") {
-  window.__pdfforgeMotion = MotionAPI;
+  window.__pdfporiMotion = MotionAPI;
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initTooltipManager, { once: true });
   } else {

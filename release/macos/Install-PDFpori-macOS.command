@@ -1,24 +1,24 @@
 #!/bin/bash
 set -e
 echo "======================================================"
-echo "  PDFForge 1.4.0 - Native Rust macOS Installer"
+echo "  PDFpori 1.4.0 - Native Rust macOS Installer"
 echo "======================================================"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-APP_BUNDLE="$SCRIPT_DIR/PDFForge.app"
+APP_BUNDLE="$SCRIPT_DIR/PDFpori.app"
 ENTITLEMENTS="$SCRIPT_DIR/entitlements.plist"
 
 if [ -f "$PROJECT_ROOT/Cargo.toml" ] && command -v cargo >/dev/null 2>&1; then
     echo "[1/4] Compiling native macOS Rust binary (cargo build --release)..."
     cd "$PROJECT_ROOT"
     cargo build --release
-    cp "target/release/PDFForge-Rust" "$APP_BUNDLE/Contents/MacOS/PDFForge-bin"
-    chmod +x "$APP_BUNDLE/Contents/MacOS/PDFForge-bin"
+    cp "target/release/PDFpori-Rust" "$APP_BUNDLE/Contents/MacOS/PDFpori-bin"
+    chmod +x "$APP_BUNDLE/Contents/MacOS/PDFpori-bin"
 fi
 
-chmod +x "$APP_BUNDLE/Contents/MacOS/PDFForge"
-if [ -f "$APP_BUNDLE/Contents/MacOS/PDFForge-bin" ]; then
-    chmod +x "$APP_BUNDLE/Contents/MacOS/PDFForge-bin"
+chmod +x "$APP_BUNDLE/Contents/MacOS/PDFpori"
+if [ -f "$APP_BUNDLE/Contents/MacOS/PDFpori-bin" ]; then
+    chmod +x "$APP_BUNDLE/Contents/MacOS/PDFpori-bin"
 fi
 
 echo "[2/4] Clearing macOS Gatekeeper quarantine attributes..."
@@ -29,7 +29,7 @@ if [ -z "$SIGN_ID" ]; then
     SIGN_ID=$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Developer ID Application/ {print $2; exit}')
 fi
 
-echo "[3/4] Signing PDFForge.app bundle (Hardened Runtime + Entitlements)..."
+echo "[3/4] Signing PDFpori.app bundle (Hardened Runtime + Entitlements)..."
 if [ -n "$SIGN_ID" ]; then
     echo "      Using identity: $SIGN_ID"
     if [ -f "$ENTITLEMENTS" ]; then
@@ -46,12 +46,12 @@ else
     fi
 fi
 
-echo "[4/4] Installing PDFForge.app to /Applications & registering LaunchServices..."
-rm -rf "/Applications/PDFForge.app"
-cp -R "$APP_BUNDLE" "/Applications/PDFForge.app"
-xattr -cr "/Applications/PDFForge.app" 2>/dev/null || true
-codesign --verify --deep --strict "/Applications/PDFForge.app" || true
-/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "/Applications/PDFForge.app" || true
+echo "[4/4] Installing PDFpori.app to /Applications & registering LaunchServices..."
+rm -rf "/Applications/PDFpori.app"
+cp -R "$APP_BUNDLE" "/Applications/PDFpori.app"
+xattr -cr "/Applications/PDFpori.app" 2>/dev/null || true
+codesign --verify --deep --strict "/Applications/PDFpori.app" || true
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "/Applications/PDFpori.app" || true
 
-echo "Done! PDFForge Studio is installed in /Applications/PDFForge.app"
-open -a "/Applications/PDFForge.app"
+echo "Done! PDFpori is installed in /Applications/PDFpori.app"
+open -a "/Applications/PDFpori.app"

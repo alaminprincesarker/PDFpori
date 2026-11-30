@@ -9,7 +9,7 @@ use lopdf::{dictionary, Document, Object, Stream};
 use std::path::PathBuf;
 
 fn temp_pdf_path(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join("pdfforge_test_pdfs");
+    let dir = std::env::temp_dir().join("pdfpori_test_pdfs");
     let _ = std::fs::create_dir_all(&dir);
     dir.join(name)
 }
@@ -811,7 +811,7 @@ fn test_multipage_layout_and_objects_all_pages() {
 
     let mut pdf_bytes = Vec::new();
     doc.save_to(&mut pdf_bytes).unwrap();
-    let tmp = std::env::temp_dir().join("pdfforge_test_3pages_diff_sizes.pdf");
+    let tmp = std::env::temp_dir().join("pdfpori_test_3pages_diff_sizes.pdf");
     std::fs::write(&tmp, &pdf_bytes).unwrap();
 
     let engine = PdfWorkspaceEngine::new();
@@ -1213,11 +1213,11 @@ fn test_metadata_outlines_pagelabels_combine_extract_and_scanned() {
         &mut doc,
         &DocPropertiesDto {
             title: "Acrobat Native Engine Verification".into(),
-            author: "PDFForge Studio".into(),
+            author: "PDFpori".into(),
             subject: "Real Structure Mutation".into(),
             keywords: "pdf,rust,lopdf,pdfium".into(),
-            creator: "PDFForge Test Suite".into(),
-            producer: "PDFForge".into(),
+            creator: "PDFpori Test Suite".into(),
+            producer: "PDFpori".into(),
         },
     )
     .unwrap();
@@ -1248,7 +1248,7 @@ fn test_metadata_outlines_pagelabels_combine_extract_and_scanned() {
     let lo = Document::load_mem(&saved).unwrap();
     let props = get_doc_properties(&lo);
     assert_eq!(props.title, "Acrobat Native Engine Verification");
-    assert_eq!(props.author, "PDFForge Studio");
+    assert_eq!(props.author, "PDFpori");
     let bms = list_bookmarks(&lo);
     assert_eq!(bms.len(), 2);
     assert_eq!(bms[1].title, "A4 Section");

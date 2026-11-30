@@ -187,7 +187,7 @@ fn friendly_lang_name(code: &str) -> (String, bool) {
 pub fn discover_tessdata_dirs() -> Vec<PathBuf> {
     let mut candidates: Vec<PathBuf> = Vec::new();
     if let Ok(appdata) = std::env::var("APPDATA") {
-        candidates.push(PathBuf::from(appdata).join("pdfforge").join("tessdata"));
+        candidates.push(PathBuf::from(appdata).join("pdfpori").join("tessdata"));
     }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
@@ -258,7 +258,7 @@ fn discover_tesseract_bin_dirs() -> Vec<PathBuf> {
         candidates.push(cwd.join("tesseract"));
     }
     if let Ok(appdata) = std::env::var("APPDATA") {
-        candidates.push(PathBuf::from(appdata).join("pdfforge").join("tesseract"));
+        candidates.push(PathBuf::from(appdata).join("pdfpori").join("tesseract"));
     }
     candidates.push(PathBuf::from(r"C:\Program Files\Tesseract-OCR"));
     candidates.push(PathBuf::from(r"C:\Program Files (x86)\Tesseract-OCR"));
@@ -369,8 +369,8 @@ fn resolve_datapath_for_langs(lang_expr: &str) -> Result<PathBuf, String> {
         }
     }
 
-    // Merge across discovered folders into %TEMP%/pdfforge_tessdata_merged
-    let merged = std::env::temp_dir().join("pdfforge_tessdata_merged");
+    // Merge across discovered folders into %TEMP%/pdfpori_tessdata_merged
+    let merged = std::env::temp_dir().join("pdfpori_tessdata_merged");
     fs::create_dir_all(&merged).map_err(|e| format!("Failed creating tessdata cache: {}", e))?;
 
     for code in &parts {
@@ -2419,11 +2419,11 @@ impl OcrJobManager {
             return Err("No valid pages selected for OCR".into());
         }
 
-        // Write disk backup in %APPDATA%/pdfforge/ocr_backups/ before mutating
+        // Write disk backup in %APPDATA%/pdfpori/ocr_backups/ before mutating
         let backup_dir = std::env::var("APPDATA")
             .map(PathBuf::from)
             .unwrap_or_else(|_| std::env::temp_dir())
-            .join("pdfforge")
+            .join("pdfpori")
             .join("ocr_backups");
         let _ = fs::create_dir_all(&backup_dir);
         let ts = SystemTime::now()

@@ -1,5 +1,5 @@
 // ============================================================================
-// PDFForge Offline OCR UI Module (Acrobat-style Recognize Text & Scanned Alert)
+// PDFpori Offline OCR UI Module (Acrobat-style Recognize Text & Scanned Alert)
 // ============================================================================
 
 const sessionPromptedFiles = new Set();
@@ -21,43 +21,39 @@ function normPathKey(fp) {
 }
 
 function getThemePalette() {
-  const s = currentViewerCtx && currentViewerCtx.getSettingsFn ? currentViewerCtx.getSettingsFn() : {};
-  const isLight = s && s.theme === "light";
-  return isLight
-    ? {
-        isLight: true,
-        backdrop: "rgba(15, 23, 42, 0.45)",
-        surface: "#ffffff",
-        surfaceAlt: "#f8fafc",
-        inputBg: "#ffffff",
-        border: "#cbd5e1",
-        divider: "#e2e8f0",
-        text: "#0f172a",
-        muted: "#64748b",
-        accent: "#2563eb",
-        accentHover: "#1d4ed8",
-        accentSoft: "rgba(37, 99, 235, 0.12)",
-        btnSecondaryBg: "#f1f5f9",
-        btnSecondaryText: "#1e293b",
-        btnSecondaryHover: "#e2e8f0",
-      }
-    : {
-        isLight: false,
-        backdrop: "rgba(0, 0, 0, 0.66)",
-        surface: "#222229",
-        surfaceAlt: "#19191f",
-        inputBg: "#16161b",
-        border: "#363643",
-        divider: "#2f2f3b",
-        text: "#f1f5f9",
-        muted: "#9ca3af",
-        accent: "#3b82f6",
-        accentHover: "#2563eb",
-        accentSoft: "rgba(59, 130, 246, 0.16)",
-        btnSecondaryBg: "#2e2e38",
-        btnSecondaryText: "#e5e7eb",
-        btnSecondaryHover: "#3b3b47",
-      };
+  const active = (typeof document !== "undefined" && document.documentElement.getAttribute("data-theme")) || "dark";
+  return {
+    isLight: active === "light",
+    backdrop: "var(--bg-scrim)",
+    surface: "var(--bg-surface-2)",
+    surfaceAlt: "var(--bg-surface-1)",
+    inputBg: "var(--bg-surface-0)",
+    border: "var(--border-strong)",
+    divider: "var(--border-subtle)",
+    text: "var(--text-primary)",
+    muted: "var(--text-muted)",
+    accent: "var(--accent)",
+    accentHover: "var(--accent-hover)",
+    accentText: "var(--accent-text)",
+    accentSoft: "var(--accent-soft)",
+    onAccent: "var(--text-on-accent)",
+    btnSecondaryBg: "var(--bg-surface-3)",
+    btnSecondaryText: "var(--text-primary)",
+    btnSecondaryHover: "var(--bg-surface-4)",
+    successText: "var(--success-text)",
+    warningText: "var(--warning-text)",
+    warningSoft: "var(--warning-soft)",
+    warningBorder: "var(--warning-border)",
+    errorText: "var(--error-text)",
+    errorSoft: "var(--error-soft)",
+    errorBorder: "var(--error-border)",
+  };
+}
+
+function emitOcrStatus(detail) {
+  try {
+    window.dispatchEvent(new CustomEvent("pdfpori-ocr-status", { detail }));
+  } catch {}
 }
 
 function closeActiveOverlay() {
@@ -89,13 +85,13 @@ function getCachedScanStatus(filePath, page, rev) {
 }
 
 async function checkScannedPage(filePath, page, rev) {
-  if (!filePath || !page || !window.pdfforgeOcr || !window.pdfforgeOcr.detectScanned) {
+  if (!filePath || !page || !window.pdfporiOcr || !window.pdfporiOcr.detectScanned) {
     return null;
   }
   const key = `${normPathKey(filePath)}|${rev || 0}|${page}`;
   if (scanCache.has(key)) return scanCache.get(key);
   try {
-    const res = await window.pdfforgeOcr.detectScanned(filePath, page);
+    const res = await window.pdfporiOcr.detectScanned(filePath, page);
     if (res && typeof res.isScanned === "boolean") {
       scanCache.set(key, res);
       return res;
@@ -113,6 +109,9 @@ async function onPageDisplayed(ctx) {
 
   // Never block rendering; fetch scan classification asynchronously
   const res = await checkScannedPage(filePath, page, rev);
+  if (res) {
+    emitOcrStatus({ filePath, page, isScanned: !!res.isScanned, ocrAvailable: !!res.ocrAvailable });
+  }
   if (!res || !res.isScanned || !res.ocrAvailable) return;
 
   // Respect user setting & once-per-file-per-session rule
@@ -155,14 +154,15 @@ function showScannedPageAlertModal({ filePath, page, totalPages }) {
   const pal = getThemePalette();
 
   const overlay = document.createElement("div");
-  overlay.className = "pdfforge-modal-backdrop";
-  overlay.setAttribute("data-pdfforge-modal", "scanned-alert");
+  overlay.className = "pdfpori-modal-backdrop";
+  overlay.setAttribute("data-pdfpori-modal", "scanned-alert");
+  overlay.setAttribute("data-pdfpori-managed", "1");
   overlay.setAttribute("role", "dialog");
   overlay.setAttribute("aria-modal", "true");
   overlay.style.cssText = `
     position: fixed; inset: 0; z-index: 999999; display: flex; align-items: center; justify-content: center;
-    background: ${pal.backdrop}; backdrop-filter: blur(3px); padding: 16px;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: ${pal.backdrop}; padding: 16px;
+    font-family: var(--font-sans);
   `;
 
   overlay.innerHTML = `
@@ -189,8 +189,8 @@ function showScannedPageAlertModal({ filePath, page, totalPages }) {
         </label>
       </div>
       <div style="display:flex; justify-content:flex-end; gap:8px; padding: 12px 16px; background:${pal.surfaceAlt}; border-top:1px solid ${pal.divider};">
-        <button type="button" data-ocr-no style="padding:6px 16px; border-radius:6px; border:1px solid ${pal.border}; background:${pal.btnSecondaryBg}; color:${pal.btnSecondaryText}; font-size:12.5px; font-weight:500; cursor:pointer;">No</button>
-        <button type="button" data-ocr-yes style="padding:6px 18px; border-radius:6px; border:none; background:${pal.accent}; color:#fff; font-size:12.5px; font-weight:600; cursor:pointer;">Yes</button>
+        <button type="button" data-ocr-no style="min-height:36px; padding:6px 16px; border-radius:4px; border:1px solid ${pal.border}; background:${pal.btnSecondaryBg}; color:${pal.btnSecondaryText}; font-size:13px; font-weight:500; cursor:pointer;">No</button>
+        <button type="button" data-ocr-yes style="min-height:36px; padding:6px 18px; border-radius:4px; border:none; background:${pal.accent}; color:${pal.onAccent}; font-size:13px; font-weight:600; cursor:pointer;">Run OCR</button>
       </div>
     </div>
   `;
@@ -255,11 +255,11 @@ function showScannedPageAlertModal({ filePath, page, totalPages }) {
 }
 
 async function fetchLanguages() {
-  if (!window.pdfforgeOcr || !window.pdfforgeOcr.languages) {
+  if (!window.pdfporiOcr || !window.pdfporiOcr.languages) {
     return { available: false, languages: [], engineError: "OCR bridge unavailable" };
   }
   try {
-    const resp = await window.pdfforgeOcr.languages();
+    const resp = await window.pdfporiOcr.languages();
     cachedLangResp = resp;
     return resp;
   } catch (e) {
@@ -315,14 +315,15 @@ async function openRecognizeTextDialog(opts = {}) {
   const pal = getThemePalette();
 
   const overlay = document.createElement("div");
-  overlay.className = "pdfforge-modal-backdrop";
-  overlay.setAttribute("data-pdfforge-modal", "recognize-text");
+  overlay.className = "pdfpori-modal-backdrop";
+  overlay.setAttribute("data-pdfpori-modal", "recognize-text");
+  overlay.setAttribute("data-pdfpori-managed", "1");
   overlay.setAttribute("role", "dialog");
   overlay.setAttribute("aria-modal", "true");
   overlay.style.cssText = `
     position: fixed; inset: 0; z-index: 999999; display: flex; align-items: center; justify-content: center;
-    background: ${pal.backdrop}; backdrop-filter: blur(3px); padding: 16px;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: ${pal.backdrop}; padding: 16px;
+    font-family: var(--font-sans);
   `;
 
   overlay.innerHTML = `
@@ -423,8 +424,8 @@ async function openRecognizeTextDialog(opts = {}) {
       </div>
 
       <div data-rt-footer style="display:flex; justify-content:flex-end; align-items:center; gap:8px; padding:12px 16px; background:${pal.surfaceAlt}; border-top:1px solid ${pal.divider};">
-        <button type="button" data-rt-cancel style="padding:6px 16px; border-radius:6px; border:1px solid ${pal.border}; background:${pal.btnSecondaryBg}; color:${pal.btnSecondaryText}; font-size:12.5px; font-weight:500; cursor:pointer;">Cancel</button>
-        <button type="button" data-rt-ok style="padding:6px 20px; border-radius:6px; border:none; background:${pal.accent}; color:#fff; font-size:12.5px; font-weight:600; cursor:pointer;">OK</button>
+        <button type="button" data-rt-cancel style="min-height:36px; padding:6px 16px; border-radius:4px; border:1px solid ${pal.border}; background:${pal.btnSecondaryBg}; color:${pal.btnSecondaryText}; font-size:13px; font-weight:500; cursor:pointer;">Cancel</button>
+        <button type="button" data-rt-ok style="min-height:36px; padding:6px 20px; border-radius:4px; border:none; background:${pal.accent}; color:${pal.onAccent}; font-size:13px; font-weight:600; cursor:pointer;">Recognize text</button>
       </div>
     </div>
   `;
@@ -570,7 +571,7 @@ async function openRecognizeTextDialog(opts = {}) {
 
   overlay.querySelector("[data-rt-close]").onclick = async () => {
     if (running && activeJobId) {
-      await window.pdfforgeOcr.cancel(activeJobId).catch(() => {});
+      await window.pdfporiOcr.cancel(activeJobId).catch(() => {});
     } else {
       cleanup();
     }
@@ -579,7 +580,7 @@ async function openRecognizeTextDialog(opts = {}) {
     if (running && activeJobId) {
       cancelBtn.disabled = true;
       cancelBtn.textContent = "Stopping...";
-      await window.pdfforgeOcr.cancel(activeJobId).catch(() => {});
+      await window.pdfporiOcr.cancel(activeJobId).catch(() => {});
     } else {
       cleanup();
     }
@@ -632,10 +633,10 @@ async function openRecognizeTextDialog(opts = {}) {
     footerEl.querySelector("[data-rt-abort]").onclick = async (ev) => {
       ev.currentTarget.disabled = true;
       ev.currentTarget.textContent = "Stopping...";
-      if (activeJobId) await window.pdfforgeOcr.cancel(activeJobId).catch(() => {});
+      if (activeJobId) await window.pdfporiOcr.cancel(activeJobId).catch(() => {});
     };
 
-    const started = await window.pdfforgeOcr.start(ocrReq).catch((e) => ({ ok: false, error: String(e) }));
+    const started = await window.pdfporiOcr.start(ocrReq).catch((e) => ({ ok: false, error: String(e) }));
     if (!started || !started.ok || !started.jobId) {
       running = false;
       bodyEl.innerHTML = `<div style="color:#f87171;">OCR failed to start: ${escHtml((started && started.error) || "Unknown error")}</div>`;
@@ -669,12 +670,12 @@ async function openRecognizeTextDialog(opts = {}) {
           <button type="button" data-rt-keep style="padding:6px 16px; border-radius:6px; border:none; background:${pal.accent}; color:#fff; font-size:12.5px; font-weight:600; cursor:pointer;">Keep Completed (${snap.recognizedPages})</button>
         `;
         footerEl.querySelector("[data-rt-rollback]").onclick = async () => {
-          const fin = await window.pdfforgeOcr.resolveCancel(activeJobId, false);
+          const fin = await window.pdfporiOcr.resolveCancel(activeJobId, false);
           if (ctx.showToastFn) ctx.showToastFn(fin.message || "OCR cancelled", "info");
           cleanup();
         };
         footerEl.querySelector("[data-rt-keep]").onclick = async () => {
-          const fin = await window.pdfforgeOcr.resolveCancel(activeJobId, true);
+          const fin = await window.pdfporiOcr.resolveCancel(activeJobId, true);
           await finalizeUiFromSnap(fin);
         };
         return;
@@ -744,7 +745,7 @@ async function openRecognizeTextDialog(opts = {}) {
 
     pollTimer = setInterval(async () => {
       try {
-        const snap = await window.pdfforgeOcr.status(activeJobId);
+        const snap = await window.pdfporiOcr.status(activeJobId);
         if (!snap) return;
         if (snap.status === "running") {
           msgEl.textContent = snap.message || `Recognizing text... page ${snap.completedPages} of ${snap.totalPages}`;
@@ -769,7 +770,7 @@ async function openRecognizeTextDialog(opts = {}) {
     okBtn.disabled = true;
     okBtn.textContent = "Checking...";
     try {
-      const rangeInfo = await window.pdfforgeOcr.inspectRange(filePath, chk.pages);
+      const rangeInfo = await window.pdfporiOcr.inspectRange(filePath, chk.pages);
       const textPages = (rangeInfo && rangeInfo.textPages) || [];
       if (textPages.length > 0 && textPages.length < chk.pages.length) {
         // Mixed document: some selected pages already have real text, some are scanned

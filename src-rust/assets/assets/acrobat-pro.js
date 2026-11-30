@@ -1,4 +1,4 @@
-// PDFForge Studio — Acrobat Pro DC Document Engine Frontend Layer
+// PDFpori — Acrobat Pro DC Document Engine Frontend Layer
 // Communicates cleanly with Rust (pdfium-render + lopdf + rustybuzz + ttf-parser + fontdb + unicode-bidi)
 // via window.pdfAcrobat (/ __rust_api__/acrobat/*). 100% offline.
 
@@ -8,7 +8,7 @@ const docRevisions = new Map(); // filePath -> number
 const pageControllers = new Map(); // `${filePath}::${page}` -> controller
 let systemFontsPromise = null;
 
-const HIGHLIGHT_STORAGE_KEY = "pdfforge_last_highlight_color";
+const HIGHLIGHT_STORAGE_KEY = "pdfpori_last_highlight_color";
 
 export function getSavedHighlightColor() {
   try {
@@ -46,7 +46,7 @@ window.__acrobatSelectionState = selectionState;
 function emitSelectionChange() {
   window.__acrobatSelectionState = selectionState;
   try {
-    window.dispatchEvent(new CustomEvent("pdfforge-selectionchange", { detail: selectionState }));
+    window.dispatchEvent(new CustomEvent("pdfpori-selectionchange", { detail: selectionState }));
   } catch {}
   try {
     document.dispatchEvent(new Event("selectionchange"));
@@ -227,24 +227,28 @@ export function showContextMenu(clientX, clientY, items) {
   };
 
   function buildPanel(panelItems, anchorX, anchorY, isSub = false) {
-    const panel = createEl("div", {
-      position: "fixed",
-      minWidth: "228px",
-      maxWidth: "300px",
-      maxHeight: "min(520px, 86vh)",
-      overflowY: "auto",
-      backgroundColor: "#1e1e26",
-      border: "1px solid #3c3c4b",
-      borderRadius: "8px",
-      padding: "5px 0",
-      boxShadow: "0 16px 38px rgba(0,0,0,0.65)",
-      color: "#e5e7eb",
-      fontSize: "12px",
-      fontFamily: "Inter, 'Segoe UI', sans-serif",
-      pointerEvents: "auto",
-      userSelect: "none",
-      zIndex: isSub ? "1000052" : "1000051",
-    });
+    const panel = createEl(
+      "div",
+      {
+        position: "fixed",
+        minWidth: "236px",
+        maxWidth: "310px",
+        maxHeight: "min(520px, 84vh)",
+        overflowY: "auto",
+        backgroundColor: "var(--bg-surface-4, #363a44)",
+        border: "1px solid var(--border-strong, #6e7687)",
+        borderRadius: "var(--radius-panel, 8px)",
+        padding: "4px",
+        boxShadow: "var(--shadow-lg, 0 14px 34px rgba(0,0,0,0.54))",
+        color: "var(--text-primary, #f3f5f8)",
+        fontSize: "var(--text-sm, 13px)",
+        fontFamily: "var(--font-sans)",
+        pointerEvents: "auto",
+        userSelect: "none",
+        zIndex: isSub ? "1000052" : "1000051",
+      },
+      { role: "menu", className: "pf-context-panel" }
+    );
 
     const rowButtons = [];
     let focusedIdx = -1;
@@ -253,13 +257,17 @@ export function showContextMenu(clientX, clientY, items) {
       if (!rowButtons.length) return;
       rowButtons.forEach((b) => {
         b.el.style.backgroundColor = "transparent";
-        b.el.style.color = b.item.danger ? "#fca5a5" : b.item.disabled ? "#6b7280" : "#e5e7eb";
+        b.el.style.color = b.item.danger
+          ? "var(--error-text, #ff8a93)"
+          : b.item.disabled
+          ? "var(--text-disabled, #7d8594)"
+          : "var(--text-primary, #f3f5f8)";
       });
       focusedIdx = nextIdx;
       const cur = rowButtons[focusedIdx];
       if (cur && !cur.item.disabled) {
-        cur.el.style.backgroundColor = cur.item.danger ? "#dc2626" : "#2f6bff";
-        cur.el.style.color = "#ffffff";
+        cur.el.style.backgroundColor = cur.item.danger ? "var(--error, #dc2626)" : "var(--accent, #2563eb)";
+        cur.el.style.color = cur.item.danger ? "var(--text-on-semantic, #ffffff)" : "var(--text-on-accent, #ffffff)";
       }
     };
 
@@ -274,8 +282,8 @@ export function showContextMenu(clientX, clientY, items) {
       activeSubEl = buildPanel(rowObj.item.submenu, rc.right - 2, rc.top - 4, true);
       overlay.appendChild(activeSubEl);
       const origin = positionPanel(activeSubEl, rc.right - 2, rc.top - 4, rc.left);
-      if (window.__pdfforgeMotion) {
-        window.__pdfforgeMotion.animateEnter(activeSubEl, {
+      if (window.__pdfporiMotion) {
+        window.__pdfporiMotion.animateEnter(activeSubEl, {
           duration: 80,
           fromTransform: "scale(0.98)",
           origin,
@@ -288,28 +296,31 @@ export function showContextMenu(clientX, clientY, items) {
         panel.appendChild(
           createEl("div", {
             height: "1px",
-            backgroundColor: "#333340",
-            margin: "4px 8px",
-          })
+            backgroundColor: "var(--border-subtle, #343842)",
+            margin: "4px 6px",
+          }, { role: "separator" })
         );
         continue;
       }
 
       const btn = createEl("button", {
         width: "100%",
-        padding: "5px 12px",
+        minHeight: "32px",
+        padding: "5px 10px",
+        borderRadius: "var(--radius-control, 4px)",
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        gap: "10px",
+        gap: "12px",
         background: "transparent",
         border: "none",
         textAlign: "left",
         cursor: it.disabled ? "not-allowed" : "pointer",
-        color: it.danger ? "#fca5a5" : it.disabled ? "#6b7280" : "#e5e7eb",
-        fontSize: "12px",
-        opacity: it.disabled ? "0.48" : "1",
-      });
+        color: it.danger ? "var(--error-text, #ff8a93)" : it.disabled ? "var(--text-disabled, #7d8594)" : "var(--text-primary, #f3f5f8)",
+        fontSize: "var(--text-sm, 13px)",
+        fontFamily: "var(--font-sans)",
+        opacity: it.disabled ? "0.52" : "1",
+      }, { role: "menuitem" });
       btn.type = "button";
       btn.disabled = !!it.disabled;
 
@@ -420,8 +431,8 @@ export function showContextMenu(clientX, clientY, items) {
   overlay.appendChild(mainPanel);
   document.body.appendChild(overlay);
   const origin = positionPanel(mainPanel, clientX, clientY);
-  if (window.__pdfforgeMotion) {
-    window.__pdfforgeMotion.animateEnter(mainPanel, {
+  if (window.__pdfporiMotion) {
+    window.__pdfporiMotion.animateEnter(mainPanel, {
       duration: 70,
       fromTransform: "scale(0.97)",
       origin,
@@ -498,12 +509,12 @@ export function showContextMenu(clientX, clientY, items) {
     window.removeEventListener("resize", onDismiss);
     window.removeEventListener("blur", onDismiss);
     window.removeEventListener("keydown", onKey, true);
-    if (!immediate && window.__pdfforgeMotion) {
+    if (!immediate && window.__pdfporiMotion) {
       overlay.style.pointerEvents = "none";
       if (activeSubEl) {
-        window.__pdfforgeMotion.animateExit(activeSubEl, { duration: 55, toTransform: "scale(0.98)" });
+        window.__pdfporiMotion.animateExit(activeSubEl, { duration: 55, toTransform: "scale(0.98)" });
       }
-      window.__pdfforgeMotion.animateExit(mainPanel, {
+      window.__pdfporiMotion.animateExit(mainPanel, {
         duration: 55,
         toTransform: "scale(0.97)",
         origin,
@@ -1405,8 +1416,8 @@ export function mountAcrobatPageSurface(opts) {
 
     const tool = getTool();
     const inEditMode = isEditTool(tool);
-    if (inEditMode && !lastEditModeState && window.__pdfforgeMotion) {
-      window.__pdfforgeMotion.animateEnter(svgLayer, { duration: 65 });
+    if (inEditMode && !lastEditModeState && window.__pdfporiMotion) {
+      window.__pdfporiMotion.animateEnter(svgLayer, { duration: 65 });
     }
     lastEditModeState = inEditMode;
 
@@ -2221,8 +2232,8 @@ export function mountAcrobatPageSurface(opts) {
       rotationDeg: 0,
     };
     renderShapeOverlays();
-    if (window.__pdfforgeMotion) {
-      window.__pdfforgeMotion.animateEnter(shapeHudLayer, { duration: 65 });
+    if (window.__pdfporiMotion) {
+      window.__pdfporiMotion.animateEnter(shapeHudLayer, { duration: 65 });
     }
   }
 
@@ -2240,8 +2251,8 @@ export function mountAcrobatPageSurface(opts) {
       pendingAction: "move",
     };
     renderShapeOverlays();
-    if (window.__pdfforgeMotion) {
-      window.__pdfforgeMotion.animateEnter(shapeHudLayer, { duration: 65 });
+    if (window.__pdfporiMotion) {
+      window.__pdfporiMotion.animateEnter(shapeHudLayer, { duration: 65 });
     }
   }
 
@@ -2252,8 +2263,8 @@ export function mountAcrobatPageSurface(opts) {
     selectedImage = null;
     selectedAnnot = JSON.parse(JSON.stringify(a));
     renderShapeOverlays();
-    if (window.__pdfforgeMotion) {
-      window.__pdfforgeMotion.animateEnter(shapeHudLayer, { duration: 65 });
+    if (window.__pdfporiMotion) {
+      window.__pdfporiMotion.animateEnter(shapeHudLayer, { duration: 65 });
     }
   }
 
@@ -2281,7 +2292,7 @@ export function mountAcrobatPageSurface(opts) {
       strokeWidth: selectedAnnot.strokeWidth ?? 2,
       isHighlighter: !!selectedAnnot.isHighlighter,
       contents: selectedAnnot.contents || "",
-      author: selectedAnnot.author || "PDFForge Studio",
+      author: selectedAnnot.author || "PDFpori",
       pointsVp: selectedAnnot.pointsVp || null,
       rectsVp: selectedAnnot.rectsVp || null,
       fontSize: selectedAnnot.fontSize || 12,
@@ -2414,7 +2425,7 @@ export function mountAcrobatPageSurface(opts) {
     const emitEditorSync = (active) => {
       try {
         window.dispatchEvent(
-          new CustomEvent("pdfforge-edittext-change", {
+          new CustomEvent("pdfpori-edittext-change", {
             detail: active ? { active: true, ...state } : { active: false },
           })
         );
@@ -2488,19 +2499,20 @@ export function mountAcrobatPageSurface(opts) {
       position: "absolute",
       left: "0",
       top: "calc(100% + 8px)",
-      backgroundColor: "#1f1f27",
-      border: "1px solid #3f3f50",
-      borderRadius: "8px",
+      backgroundColor: "var(--bg-surface-4, #363a44)",
+      border: "1px solid var(--border-strong, #6e7687)",
+      borderRadius: "var(--radius-panel, 8px)",
       padding: "6px 8px",
       display: "flex",
       flexWrap: "wrap",
       alignItems: "center",
-      gap: "5px",
-      width: "490px",
+      gap: "6px",
+      width: "500px",
       maxWidth: "90vw",
-      color: "#f3f4f6",
-      fontSize: "11px",
-      boxShadow: "0 12px 30px rgba(0,0,0,0.5)",
+      color: "var(--text-primary, #f3f5f8)",
+      fontSize: "var(--text-xs, 12px)",
+      fontFamily: "var(--font-sans)",
+      boxShadow: "var(--shadow-md, 0 6px 18px rgba(0,0,0,0.42))",
       zIndex: "60",
     });
     toolbar.addEventListener("pointerdown", (ev) => ev.stopPropagation());
@@ -2971,8 +2983,8 @@ export function mountAcrobatPageSurface(opts) {
     wrap.appendChild(ta);
     wrap.appendChild(toolbar);
     editTextLayer.appendChild(wrap);
-    if (window.__pdfforgeMotion) {
-      window.__pdfforgeMotion.animateEnter(wrap, { duration: 65 });
+    if (window.__pdfporiMotion) {
+      window.__pdfporiMotion.animateEnter(wrap, { duration: 65 });
     }
     syncToolbarVisuals();
     emitEditorSync(true);
@@ -3707,8 +3719,8 @@ export function mountAcrobatPageSurface(opts) {
     syncPointerModes();
     const t = getTool();
     const needEditData = forceFull || isEditTool(t) || t === "comment" || t === "note" || t === "form";
-    const meta = window.__pdfforgePerf && window.__pdfforgePerf.getFileMeta
-      ? window.__pdfforgePerf.getFileMeta(filePath)
+    const meta = window.__pdfporiPerf && window.__pdfporiPerf.getFileMeta
+      ? window.__pdfporiPerf.getFileMeta(filePath)
       : null;
     const isLargeFile = !!(meta && meta.size > 10 * 1024 * 1024);
 
@@ -3745,7 +3757,7 @@ export function mountAcrobatPageSurface(opts) {
   // Defer initial IPC fetch so visible page rendering wins the Rust PDFium lock first
   // and fast scrolling skips unmounted pages with zero wasted Rust work.
   const scheduleInitialRefresh = () => {
-    const perf = window.__pdfforgePerf;
+    const perf = window.__pdfporiPerf;
     if (destroyed) return;
     if (!isEditTool(getTool()) && perf && perf.isRecentlyScrolling && perf.isRecentlyScrolling(320)) {
       refreshTimer = setTimeout(scheduleInitialRefresh, 260);
@@ -3755,8 +3767,8 @@ export function mountAcrobatPageSurface(opts) {
     refreshAll(false);
   };
   const initMeta =
-    window.__pdfforgePerf && window.__pdfforgePerf.getFileMeta
-      ? window.__pdfforgePerf.getFileMeta(filePath)
+    window.__pdfporiPerf && window.__pdfporiPerf.getFileMeta
+      ? window.__pdfporiPerf.getFileMeta(filePath)
       : null;
   const initDelayMs = isEditTool(getTool())
     ? 16

@@ -36,7 +36,7 @@ pub fn get_install_dir() -> PathBuf {
         .map(PathBuf::from)
         .or_else(|| env::var_os("APPDATA").map(PathBuf::from))
         .unwrap_or_else(|| PathBuf::from("."));
-    base.join("Programs").join("PDFForge")
+    base.join("Programs").join("PDFpori")
 }
 
 pub fn check_and_run_installer_mode() -> bool {
@@ -117,10 +117,10 @@ pub fn perform_install(current_exe: &Path, launch_after: bool) -> Result<PathBuf
     let install_dir = get_install_dir();
     fs::create_dir_all(&install_dir).map_err(|e| e.to_string())?;
 
-    let target_exe = install_dir.join("PDFForge.exe");
-    let uninstaller_exe = install_dir.join("Uninstall-PDFForge.exe");
-    let app_ico_path = install_dir.join("PDFForge.ico");
-    let doc_ico_path = install_dir.join("PDFForge-Document.ico");
+    let target_exe = install_dir.join("PDFpori.exe");
+    let uninstaller_exe = install_dir.join("Uninstall-PDFpori.exe");
+    let app_ico_path = install_dir.join("PDFpori.ico");
+    let doc_ico_path = install_dir.join("PDFpori-Document.ico");
 
     #[cfg(target_os = "windows")]
     fn strip_zone_identifier(path: &Path) {
@@ -134,9 +134,9 @@ pub fn perform_install(current_exe: &Path, launch_after: bool) -> Result<PathBuf
     if current_exe != target_exe {
         #[cfg(target_os = "windows")]
         {
-            // Ensure any lingering installed PDFForge.exe releases file locks before replacement
+            // Ensure any lingering installed PDFpori.exe releases file locks before replacement
             let ps_kill = format!(
-                "Get-Process -Name 'PDFForge' -ErrorAction SilentlyContinue | Where-Object {{ $_.Id -ne {} }} | Stop-Process -Force -ErrorAction SilentlyContinue",
+                "Get-Process -Name 'PDFpori' -ErrorAction SilentlyContinue | Where-Object {{ $_.Id -ne {} }} | Stop-Process -Force -ErrorAction SilentlyContinue",
                 std::process::id()
             );
             run_hidden("powershell", &["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps_kill]);
@@ -219,14 +219,14 @@ pub fn perform_install(current_exe: &Path, launch_after: bool) -> Result<PathBuf
             .to_string();
 
         // 1. Register in Windows Control Panel (Programs and Features & Settings -> Installed Apps)
-        let uninst_key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\PDFForge";
-        run_hidden("reg", &["add", uninst_key, "/v", "DisplayName", "/t", "REG_SZ", "/d", "PDFForge Studio", "/f"]);
+        let uninst_key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\PDFpori";
+        run_hidden("reg", &["add", uninst_key, "/v", "DisplayName", "/t", "REG_SZ", "/d", "PDFpori", "/f"]);
         run_hidden("reg", &["add", uninst_key, "/v", "DisplayVersion", "/t", "REG_SZ", "/d", version_str, "/f"]);
-        run_hidden("reg", &["add", uninst_key, "/v", "Publisher", "/t", "REG_SZ", "/d", "Md. Alamin (PDFForge Studio)", "/f"]);
+        run_hidden("reg", &["add", uninst_key, "/v", "Publisher", "/t", "REG_SZ", "/d", "Md. Alamin (PDFpori)", "/f"]);
         run_hidden("reg", &["add", uninst_key, "/v", "Contact", "/t", "REG_SZ", "/d", "alaminprincesarker@gmail.com", "/f"]);
         run_hidden("reg", &["add", uninst_key, "/v", "HelpLink", "/t", "REG_SZ", "/d", "mailto:alaminprincesarker@gmail.com", "/f"]);
-        run_hidden("reg", &["add", uninst_key, "/v", "URLInfoAbout", "/t", "REG_SZ", "/d", "https://github.com/alaminprincesarker/pdfforge-studio", "/f"]);
-        run_hidden("reg", &["add", uninst_key, "/v", "URLUpdateInfo", "/t", "REG_SZ", "/d", "https://alaminprincesarker.github.io/pdfforge-studio/", "/f"]);
+        run_hidden("reg", &["add", uninst_key, "/v", "URLInfoAbout", "/t", "REG_SZ", "/d", "https://github.com/alaminprincesarker/PDFpori", "/f"]);
+        run_hidden("reg", &["add", uninst_key, "/v", "URLUpdateInfo", "/t", "REG_SZ", "/d", "https://alaminprincesarker.github.io/PDFpori/", "/f"]);
         run_hidden("reg", &["add", uninst_key, "/v", "Comments", "/t", "REG_SZ", "/d", "Offline Native Rust PDF Reader & Editor by Md. Alamin", "/f"]);
         run_hidden("reg", &["add", uninst_key, "/v", "DisplayIcon", "/t", "REG_SZ", "/d", &display_icon, "/f"]);
         run_hidden("reg", &["add", uninst_key, "/v", "InstallLocation", "/t", "REG_SZ", "/d", &install_dir_str, "/f"]);
@@ -236,42 +236,42 @@ pub fn perform_install(current_exe: &Path, launch_after: bool) -> Result<PathBuf
         run_hidden("reg", &["add", uninst_key, "/v", "NoModify", "/t", "REG_DWORD", "/d", "1", "/f"]);
         run_hidden("reg", &["add", uninst_key, "/v", "NoRepair", "/t", "REG_DWORD", "/d", "1", "/f"]);
 
-        // 2. Register .pdf File Association & Document Icon with small PDFForge logo
-        let progid_key = r"HKCU\Software\Classes\PDFForge.Document";
-        let progid_icon_key = r"HKCU\Software\Classes\PDFForge.Document\DefaultIcon";
-        let progid_cmd_key = r"HKCU\Software\Classes\PDFForge.Document\shell\open\command";
+        // 2. Register .pdf File Association & Document Icon with small PDFpori logo
+        let progid_key = r"HKCU\Software\Classes\PDFpori.Document";
+        let progid_icon_key = r"HKCU\Software\Classes\PDFpori.Document\DefaultIcon";
+        let progid_cmd_key = r"HKCU\Software\Classes\PDFpori.Document\shell\open\command";
         let pdf_openwith_key = r"HKCU\Software\Classes\.pdf\OpenWithProgids";
-        let app_paths_key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\App Paths\PDFForge.exe";
-        let app_reg_key = r"HKCU\Software\Classes\Applications\PDFForge.exe";
-        let app_reg_cmd_key = r"HKCU\Software\Classes\Applications\PDFForge.exe\shell\open\command";
-        let app_reg_types_key = r"HKCU\Software\Classes\Applications\PDFForge.exe\SupportedTypes";
+        let app_paths_key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\App Paths\PDFpori.exe";
+        let app_reg_key = r"HKCU\Software\Classes\Applications\PDFpori.exe";
+        let app_reg_cmd_key = r"HKCU\Software\Classes\Applications\PDFpori.exe\shell\open\command";
+        let app_reg_types_key = r"HKCU\Software\Classes\Applications\PDFpori.exe\SupportedTypes";
 
-        run_hidden("reg", &["add", progid_key, "/ve", "/t", "REG_SZ", "/d", "PDFForge PDF Document", "/f"]);
+        run_hidden("reg", &["add", progid_key, "/ve", "/t", "REG_SZ", "/d", "PDFpori PDF Document", "/f"]);
         run_hidden("reg", &["add", progid_icon_key, "/ve", "/t", "REG_SZ", "/d", &doc_icon, "/f"]);
         run_hidden("reg", &["add", progid_cmd_key, "/ve", "/t", "REG_SZ", "/d", &open_cmd, "/f"]);
-        run_hidden("reg", &["add", pdf_openwith_key, "/v", "PDFForge.Document", "/t", "REG_NONE", "/f"]);
+        run_hidden("reg", &["add", pdf_openwith_key, "/v", "PDFpori.Document", "/t", "REG_NONE", "/f"]);
         run_hidden("reg", &["add", app_paths_key, "/ve", "/t", "REG_SZ", "/d", &exe_str, "/f"]);
         run_hidden("reg", &["add", app_paths_key, "/v", "Path", "/t", "REG_SZ", "/d", &install_dir_str, "/f"]);
-        run_hidden("reg", &["add", app_reg_key, "/v", "FriendlyAppName", "/t", "REG_SZ", "/d", "PDFForge Studio", "/f"]);
+        run_hidden("reg", &["add", app_reg_key, "/v", "FriendlyAppName", "/t", "REG_SZ", "/d", "PDFpori", "/f"]);
         run_hidden("reg", &["add", app_reg_cmd_key, "/ve", "/t", "REG_SZ", "/d", &open_cmd, "/f"]);
         run_hidden("reg", &["add", app_reg_types_key, "/v", ".pdf", "/t", "REG_SZ", "/d", "", "/f"]);
 
-        // 3. Create Desktop & Start Menu shortcuts (.lnk) with PDFForge icon
+        // 3. Create Desktop & Start Menu shortcuts (.lnk) with PDFpori icon
         let ps_script = format!(
             "$ws = New-Object -ComObject WScript.Shell; \
              $desk = [Environment]::GetFolderPath('Desktop'); \
-             $s1 = $ws.CreateShortcut((Join-Path $desk 'PDFForge.lnk')); \
+             $s1 = $ws.CreateShortcut((Join-Path $desk 'PDFpori.lnk')); \
              $s1.TargetPath = '{exe}'; \
              $s1.WorkingDirectory = '{dir}'; \
              $s1.IconLocation = '{exe},0'; \
-             $s1.Description = 'PDFForge - Fast Native Rust PDF Reader & Editor'; \
+             $s1.Description = 'PDFpori - Fast Native Rust PDF Reader & Editor'; \
              $s1.Save(); \
              $sm = [Environment]::GetFolderPath('Programs'); \
-             $s2 = $ws.CreateShortcut((Join-Path $sm 'PDFForge.lnk')); \
+             $s2 = $ws.CreateShortcut((Join-Path $sm 'PDFpori.lnk')); \
              $s2.TargetPath = '{exe}'; \
              $s2.WorkingDirectory = '{dir}'; \
              $s2.IconLocation = '{exe},0'; \
-             $s2.Description = 'PDFForge - Fast Native Rust PDF Reader & Editor'; \
+             $s2.Description = 'PDFpori - Fast Native Rust PDF Reader & Editor'; \
              $s2.Save();",
             exe = exe_str.replace('\'', "''"),
             dir = install_dir_str.replace('\'', "''")
@@ -296,13 +296,13 @@ pub fn get_default_install_dir() -> std::path::PathBuf {
     #[cfg(target_os = "windows")]
     {
         if let Some(local_app) = std::env::var_os("LOCALAPPDATA") {
-            return std::path::PathBuf::from(local_app).join("Programs").join("PDFForge");
+            return std::path::PathBuf::from(local_app).join("Programs").join("PDFpori");
         }
-        return std::path::PathBuf::from(r"C:\Programs\PDFForge");
+        return std::path::PathBuf::from(r"C:\Programs\PDFpori");
     }
     #[cfg(not(target_os = "windows"))]
     {
-        std::env::temp_dir().join("PDFForge")
+        std::env::temp_dir().join("PDFpori")
     }
 }
 
@@ -379,7 +379,7 @@ pub fn scan_local_update_packages() -> serde_json::Value {
                 }
                 let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
                 let lower = name.to_ascii_lowercase();
-                if lower.contains("pdfforge") && lower.ends_with(".exe") && !lower.starts_with("uninstall") {
+                if lower.contains("pdfpori") && lower.ends_with(".exe") && !lower.starts_with("uninstall") {
                     if let Some(ver_tuple) = parse_semver_triple(&name) {
                         let ver_str = format!("{}.{}.{}", ver_tuple.0, ver_tuple.1, ver_tuple.2);
                         if is_newer_semver(&ver_str, current_version) {
@@ -426,7 +426,7 @@ pub fn apply_update_package(package_path: &str) -> Result<(), String> {
 
         let meta = fs::metadata(src).map_err(|e| format!("Cannot read update file: {}", e))?;
         if meta.len() < 1_000_000 {
-            return Err("Selected .exe file is too small to be a valid PDFForge package.".to_string());
+            return Err("Selected .exe file is too small to be a valid PDFpori package.".to_string());
         }
         let mut header = [0u8; 2];
         let mut f = fs::File::open(src).map_err(|e| format!("Cannot open update file: {}", e))?;
@@ -435,7 +435,7 @@ pub fn apply_update_package(package_path: &str) -> Result<(), String> {
             return Err("Selected file is not a valid Windows executable (.exe).".to_string());
         }
 
-        let staged = std::env::temp_dir().join(format!("PDFForge-Update-{}.exe", std::process::id()));
+        let staged = std::env::temp_dir().join(format!("PDFpori-Update-{}.exe", std::process::id()));
         fs::copy(src, &staged).map_err(|e| format!("Failed to stage update package: {}", e))?;
         let _ = fs::remove_file(format!("{}:Zone.Identifier", staged.to_string_lossy()));
 
@@ -462,7 +462,7 @@ fn fetch_single_manifest_url(url: &str) -> Result<(String, String, String, Strin
         const CREATE_NO_WINDOW: u32 = 0x08000000;
         let ps = format!(
             "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; \
-             $r = Invoke-RestMethod -Uri '{url}' -Headers @{{'User-Agent'='PDFForge-Updater'}} -TimeoutSec 6; \
+             $r = Invoke-RestMethod -Uri '{url}' -Headers @{{'User-Agent'='PDFpori-Updater'}} -TimeoutSec 6; \
              $ver = if ($r.version) {{ $r.version }} elseif ($r.tag_name) {{ $r.tag_name }} else {{ '' }}; \
              $dl = if ($r.downloadUrl) {{ [string]$r.downloadUrl }} else {{ '' }}; \
              if (-not $dl -and $r.assets) {{ \
@@ -507,10 +507,10 @@ fn fetch_single_manifest_url(url: &str) -> Result<(String, String, String, Strin
 
 pub fn download_and_apply_update(download_url: &str) -> Result<(), String> {
     let trimmed = download_url.trim();
-    let allowed = trimmed.starts_with("https://github.com/alaminprincesarker/pdfforge-studio/")
-        || trimmed.starts_with("https://raw.githubusercontent.com/alaminprincesarker/pdfforge-studio/")
+    let allowed = trimmed.starts_with("https://github.com/alaminprincesarker/PDFpori/")
+        || trimmed.starts_with("https://raw.githubusercontent.com/alaminprincesarker/PDFpori/")
         || trimmed.starts_with("https://objects.githubusercontent.com/")
-        || trimmed.starts_with("https://alaminprincesarker.github.io/pdfforge-studio/");
+        || trimmed.starts_with("https://alaminprincesarker.github.io/PDFpori/");
     if !allowed {
         return Err("Auto-update download URL must originate from the official GitHub repository.".to_string());
     }
@@ -518,10 +518,10 @@ pub fn download_and_apply_update(download_url: &str) -> Result<(), String> {
     {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x08000000;
-        let dl_path = std::env::temp_dir().join(format!("PDFForge-DL-{}.exe", std::process::id()));
+        let dl_path = std::env::temp_dir().join(format!("PDFpori-DL-{}.exe", std::process::id()));
         let ps = format!(
             "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; \
-             Invoke-WebRequest -Uri '{url}' -OutFile '{out}' -Headers @{{'User-Agent'='PDFForge-Updater'}} -MaximumRedirection 10 -UseBasicParsing -TimeoutSec 90",
+             Invoke-WebRequest -Uri '{url}' -OutFile '{out}' -Headers @{{'User-Agent'='PDFpori-Updater'}} -MaximumRedirection 10 -UseBasicParsing -TimeoutSec 90",
             url = trimmed.replace('\'', "''"),
             out = dl_path.to_string_lossy().replace('\'', "''")
         );
@@ -579,17 +579,17 @@ pub fn check_release_manifest(manifest_url: &str) -> serde_json::Value {
             .map(|d| d.as_secs())
             .unwrap_or(0);
         let raw_url = format!(
-            "https://raw.githubusercontent.com/alaminprincesarker/pdfforge-studio/main/docs/update.json?t={}",
+            "https://raw.githubusercontent.com/alaminprincesarker/PDFpori/main/docs/update.json?t={}",
             ts
         );
         let pages_url = format!(
-            "https://alaminprincesarker.github.io/pdfforge-studio/update.json?t={}",
+            "https://alaminprincesarker.github.io/PDFpori/update.json?t={}",
             ts
         );
         let candidates = [
             raw_url.as_str(),
             pages_url.as_str(),
-            "https://api.github.com/repos/alaminprincesarker/pdfforge-studio/releases/latest",
+            "https://api.github.com/repos/alaminprincesarker/PDFpori/releases/latest",
         ];
         let mut last_err = String::new();
         for cand in candidates {
@@ -682,28 +682,28 @@ pub fn uninstall_app_internally(delete_user_data: bool) -> Result<(), String> {
         let temp_dir = std::env::temp_dir();
         let _ = std::env::set_current_dir(&temp_dir);
 
-        // Terminate any other running PDFForge instances (excluding our own PID).
+        // Terminate any other running PDFpori instances (excluding our own PID).
         let pid_filter = format!("PID ne {}", std::process::id());
-        run_hidden("taskkill", &["/F", "/FI", &pid_filter, "/IM", "PDFForge.exe"]);
-        run_hidden("taskkill", &["/F", "/FI", &pid_filter, "/IM", "Uninstall-PDFForge.exe"]);
+        run_hidden("taskkill", &["/F", "/FI", &pid_filter, "/IM", "PDFpori.exe"]);
+        run_hidden("taskkill", &["/F", "/FI", &pid_filter, "/IM", "Uninstall-PDFpori.exe"]);
         std::thread::sleep(std::time::Duration::from_millis(250));
 
         // 1. Clean Windows Registry uninstall entry, ProgID, file associations, and App Paths.
-        let uninst_key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\PDFForge";
-        let progid_key = r"HKCU\Software\Classes\PDFForge.Document";
+        let uninst_key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\PDFpori";
+        let progid_key = r"HKCU\Software\Classes\PDFpori.Document";
         let pdf_openwith_key = r"HKCU\Software\Classes\.pdf\OpenWithProgids";
-        let app_paths_key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\App Paths\PDFForge.exe";
-        let app_reg_key = r"HKCU\Software\Classes\Applications\PDFForge.exe";
+        let app_paths_key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\App Paths\PDFpori.exe";
+        let app_reg_key = r"HKCU\Software\Classes\Applications\PDFpori.exe";
 
         run_hidden("reg", &["delete", uninst_key, "/f"]);
         run_hidden("reg", &["delete", progid_key, "/f"]);
-        run_hidden("reg", &["delete", pdf_openwith_key, "/v", "PDFForge.Document", "/f"]);
+        run_hidden("reg", &["delete", pdf_openwith_key, "/v", "PDFpori.Document", "/f"]);
         run_hidden("reg", &["delete", app_paths_key, "/f"]);
         run_hidden("reg", &["delete", app_reg_key, "/f"]);
 
         // 2. Remove Desktop and Start Menu shortcuts directly in Rust without spawning powershell
         if let Some(user_profile) = env::var_os("USERPROFILE") {
-            let desk_lnk = PathBuf::from(&user_profile).join("Desktop").join("PDFForge.lnk");
+            let desk_lnk = PathBuf::from(&user_profile).join("Desktop").join("PDFpori.lnk");
             let _ = fs::remove_file(desk_lnk);
         }
         if let Some(app_data) = env::var_os("APPDATA") {
@@ -712,14 +712,14 @@ pub fn uninstall_app_internally(delete_user_data: bool) -> Result<(), String> {
                 .join("Windows")
                 .join("Start Menu")
                 .join("Programs")
-                .join("PDFForge.lnk");
+                .join("PDFpori.lnk");
             let _ = fs::remove_file(sm_lnk);
         }
 
         // 3. Remove user data if requested
         if delete_user_data {
             if let Some(app_data) = env::var_os("APPDATA") {
-                let user_dir = PathBuf::from(app_data).join("pdfforge");
+                let user_dir = PathBuf::from(app_data).join("pdfpori");
                 let _ = fs::remove_dir_all(user_dir);
             }
         }
@@ -753,11 +753,11 @@ pub fn uninstall_app_internally(delete_user_data: bool) -> Result<(), String> {
         }
 
         // 5. Stage a detached uninstaller worker in %TEMP% to delete the install folder after process exits
-        let worker_path = temp_dir.join(format!("PDFForge-Uninstall-Worker-{}.exe", std::process::id()));
+        let worker_path = temp_dir.join(format!("PDFpori-Uninstall-Worker-{}.exe", std::process::id()));
         if let Some(ref exe) = current_exe {
             let _ = fs::copy(exe, &worker_path);
         } else {
-            let fallback_exe = install_dir.join("PDFForge.exe");
+            let fallback_exe = install_dir.join("PDFpori.exe");
             let _ = fs::copy(fallback_exe, &worker_path);
         }
 
@@ -793,8 +793,8 @@ pub fn run_uninstall() {
     if !is_silent {
         let confirm = rfd::MessageDialog::new()
             .set_level(rfd::MessageLevel::Warning)
-            .set_title("PDFForge Studio Uninstaller")
-            .set_description("Are you sure you want to completely uninstall PDFForge Studio from your computer?")
+            .set_title("PDFpori Uninstaller")
+            .set_description("Are you sure you want to completely uninstall PDFpori from your computer?")
             .set_buttons(rfd::MessageButtons::YesNo)
             .show();
         if confirm != rfd::MessageDialogResult::Yes {
@@ -812,8 +812,8 @@ pub fn run_uninstall() {
 
         let _ = rfd::MessageDialog::new()
             .set_level(rfd::MessageLevel::Info)
-            .set_title("PDFForge Studio Uninstaller")
-            .set_description("PDFForge Studio has been completely uninstalled.\n\nAll program files, shortcuts, and registry entries have been removed.")
+            .set_title("PDFpori Uninstaller")
+            .set_description("PDFpori has been completely uninstalled.\n\nAll program files, shortcuts, and registry entries have been removed.")
             .set_buttons(rfd::MessageButtons::Ok)
             .show();
     } else {

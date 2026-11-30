@@ -2405,32 +2405,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "pdfforge"
-version = "1.4.0"
-dependencies = [
- "base64",
- "crc32fast",
- "flate2",
- "fontdb",
- "http",
- "libloading",
- "lopdf",
- "memmap2",
- "mime_guess",
- "pdfium-render",
- "rayon",
- "rfd",
- "rust-embed",
- "rustybuzz",
- "serde",
- "serde_json",
- "tao",
- "ttf-parser",
- "unicode-bidi",
- "wry",
-]
-
-[[package]]
 name = "pdfium-render"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2453,6 +2427,32 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+]
+
+[[package]]
+name = "pdfpori"
+version = "1.4.0"
+dependencies = [
+ "base64",
+ "crc32fast",
+ "flate2",
+ "fontdb",
+ "http",
+ "libloading",
+ "lopdf",
+ "memmap2",
+ "mime_guess",
+ "pdfium-render",
+ "rayon",
+ "rfd",
+ "rust-embed",
+ "rustybuzz",
+ "serde",
+ "serde_json",
+ "tao",
+ "ttf-parser",
+ "unicode-bidi",
+ "wry",
 ]
 
 [[package]]

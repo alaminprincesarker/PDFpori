@@ -9,16 +9,16 @@ param(
 $ErrorActionPreference = "Stop"
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $ReleaseDir = Join-Path $RepoRoot "release"
-$PortableDir = Join-Path $ReleaseDir "PDFForge-1.4.0-Windows-x64-Portable"
-$CertSubject = "CN=Md. Alamin (PDFForge Studio), O=PDFForge Studio, E=alaminprincesarker@gmail.com"
-$FriendlyName = "PDFForge Studio Code Signing"
+$PortableDir = Join-Path $ReleaseDir "PDFpori-1.4.0-Windows-x64-Portable"
+$CertSubject = "CN=Md. Alamin (PDFpori), O=PDFpori, E=alaminprincesarker@gmail.com"
+$FriendlyName = "PDFpori Code Signing"
 
 $Targets = @(
-    (Join-Path $ReleaseDir "PDFForge-Rust.exe"),
-    (Join-Path $ReleaseDir "PDFForge.exe"),
-    (Join-Path $ReleaseDir "PDFForge-Setup-1.4.0-Windows-x64.exe"),
-    (Join-Path $ReleaseDir "Uninstall-PDFForge.exe"),
-    (Join-Path $PortableDir "PDFForge.exe")
+    (Join-Path $ReleaseDir "PDFpori-Rust.exe"),
+    (Join-Path $ReleaseDir "PDFpori.exe"),
+    (Join-Path $ReleaseDir "PDFpori-Setup-1.4.0-Windows-x64.exe"),
+    (Join-Path $ReleaseDir "Uninstall-PDFpori.exe"),
+    (Join-Path $PortableDir "PDFpori.exe")
 ) | Where-Object { Test-Path $_ }
 
 if ($Targets.Count -eq 0) {
@@ -36,7 +36,7 @@ if ($PfxPath -and (Test-Path $PfxPath)) {
     }
 } else {
     $cert = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert |
-        Where-Object { $_.Subject -like "*Md. Alamin (PDFForge Studio)*" -and $_.NotAfter -gt (Get-Date).AddDays(7) } |
+        Where-Object { $_.Subject -like "*Md. Alamin (PDFpori)*" -and $_.NotAfter -gt (Get-Date).AddDays(7) } |
         Sort-Object NotAfter -Descending |
         Select-Object -First 1
 
@@ -58,7 +58,7 @@ if (-not $cert) {
     throw "No Code Signing certificate available. Pass -PfxPath or -CreateLocalCertIfMissing."
 }
 
-$CerOut = Join-Path $ReleaseDir "Md-Alamin-PDFForge-Publisher.cer"
+$CerOut = Join-Path $ReleaseDir "Md-Alamin-PDFpori-Publisher.cer"
 Export-Certificate -Cert $cert -FilePath $CerOut -Force | Out-Null
 Write-Host "Exported public publisher certificate: $CerOut (Thumbprint=$($cert.Thumbprint))"
 
@@ -85,8 +85,8 @@ if (Test-Path $wv) {
     Unblock-File -Path $wv -ErrorAction SilentlyContinue
     (Get-Item $wv).LastWriteTime = Get-Date
 }
-$zipPath = Join-Path $ReleaseDir "PDFForge-1.4.0-Windows-x64-Portable.zip"
+$zipPath = Join-Path $ReleaseDir "PDFpori-1.4.0-Windows-x64-Portable.zip"
 Remove-Item $zipPath -Force -ErrorAction SilentlyContinue
-tar -a -c -f $zipPath -C $ReleaseDir "PDFForge-1.4.0-Windows-x64-Portable"
+tar -a -c -f $zipPath -C $ReleaseDir "PDFpori-1.4.0-Windows-x64-Portable"
 Write-Host "Repacked signed Portable ZIP: $zipPath"
 

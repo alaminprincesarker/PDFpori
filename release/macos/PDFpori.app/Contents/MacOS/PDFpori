@@ -1,0 +1,10 @@
+#!/bin/bash
+# PDFpori Native Rust Launcher / Builder for macOS (Apple Silicon & Intel)
+DIR="$(cd "$(dirname "$0")" && pwd)"
+BIN="$DIR/PDFpori-bin"
+if [ -x "$BIN" ]; then
+    exec "$BIN" "$@"
+else
+    osascript -e 'display dialog "PDFpori macOS Binary needs to be compiled once on macOS using Cargo. Run Install-PDFpori-macOS.command to build and install to /Applications." buttons {"OK"} default button "OK" with title "PDFpori 1.4.0"'
+fi
+

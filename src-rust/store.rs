@@ -56,6 +56,31 @@ fn default_disk_cache_limit_mb() -> u32 {
     500
 }
 
+fn default_theme() -> String {
+    "system".to_string()
+}
+
+fn default_accent_color() -> String {
+    "blue".to_string()
+}
+
+fn default_ui_scale() -> u32 {
+    100
+}
+
+fn default_language() -> String {
+    "en".to_string()
+}
+
+fn default_pinned_tools() -> Vec<String> {
+    vec![
+        "edit".to_string(),
+        "comment".to_string(),
+        "combine".to_string(),
+        "ocr".to_string(),
+    ]
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OcrPreferences {
@@ -84,6 +109,7 @@ impl Default for OcrPreferences {
 #[serde(rename_all = "camelCase")]
 pub struct AppSettings {
     pub default_zoom: f64,
+    #[serde(default = "default_theme")]
     pub theme: String,
     pub remember_last_page: bool,
     pub enable_autosave: bool,
@@ -109,13 +135,31 @@ pub struct AppSettings {
     pub last_ocr_settings: OcrPreferences,
     #[serde(default = "default_disk_cache_limit_mb")]
     pub disk_cache_limit_mb: u32,
+    #[serde(default = "default_accent_color")]
+    pub accent_color: String,
+    #[serde(default = "default_ui_scale")]
+    pub ui_scale: u32,
+    #[serde(default = "default_true")]
+    pub compact_mode: bool,
+    #[serde(default = "default_true")]
+    pub show_status_bar: bool,
+    #[serde(default = "default_language")]
+    pub language: String,
+    #[serde(default = "default_false")]
+    pub onboarding_completed: bool,
+    #[serde(default = "default_false")]
+    pub debug_perf_hud: bool,
+    #[serde(default = "default_pinned_tools")]
+    pub pinned_tools: Vec<String>,
+    #[serde(default)]
+    pub toolbar_config: Option<serde_json::Value>,
 }
 
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
             default_zoom: 0.0,
-            theme: "dark".to_string(),
+            theme: default_theme(),
             remember_last_page: true,
             enable_autosave: true,
             auto_check_updates: true,
@@ -129,6 +173,15 @@ impl Default for AppSettings {
             show_scanned_page_alert: true,
             last_ocr_settings: OcrPreferences::default(),
             disk_cache_limit_mb: 500,
+            accent_color: default_accent_color(),
+            ui_scale: default_ui_scale(),
+            compact_mode: true,
+            show_status_bar: true,
+            language: default_language(),
+            onboarding_completed: false,
+            debug_perf_hud: false,
+            pinned_tools: default_pinned_tools(),
+            toolbar_config: None,
         }
     }
 }
@@ -151,6 +204,15 @@ pub struct PartialAppSettings {
     pub show_scanned_page_alert: Option<bool>,
     pub last_ocr_settings: Option<OcrPreferences>,
     pub disk_cache_limit_mb: Option<u32>,
+    pub accent_color: Option<String>,
+    pub ui_scale: Option<u32>,
+    pub compact_mode: Option<bool>,
+    pub show_status_bar: Option<bool>,
+    pub language: Option<String>,
+    pub onboarding_completed: Option<bool>,
+    pub debug_perf_hud: Option<bool>,
+    pub pinned_tools: Option<Vec<String>>,
+    pub toolbar_config: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -211,7 +273,7 @@ impl AppDataStore {
         let app_data = env::var("APPDATA")
             .map(PathBuf::from)
             .unwrap_or_else(|_| env::temp_dir());
-        let user_data_dir = app_data.join("pdfforge");
+        let user_data_dir = app_data.join("pdfpori");
         let _ = fs::create_dir_all(&user_data_dir);
 
         let settings_file = user_data_dir.join("settings.json");
@@ -251,7 +313,13 @@ impl AppDataStore {
             current.default_zoom = zoom;
         }
         if let Some(theme) = partial.theme {
-            current.theme = theme;
+            let clean = match theme.trim().to_ascii_lowercase().as_str() {
+                "light" => "light",
+                "high-contrast" => "high-contrast",
+                "system" => "system",
+                _ => "dark",
+            };
+            current.theme = clean.to_string();
         }
         if let Some(rem) = partial.remember_last_page {
             current.remember_last_page = rem;
@@ -293,6 +361,47 @@ impl AppDataStore {
         }
         if let Some(dcl) = partial.disk_cache_limit_mb {
             current.disk_cache_limit_mb = dcl.clamp(50, 4096);
+        }
+        if let Some(accent) = partial.accent_color {
+            let clean = match accent.trim().to_ascii_lowercase().as_str() {
+                "indigo" => "indigo",
+                "teal" => "teal",
+                "emerald" => "emerald",
+                "slate" => "slate",
+                _ => "blue",
+            };
+            current.accent_color = clean.to_string();
+        }
+        if let Some(scale) = partial.ui_scale {
+            current.ui_scale = match scale {
+                90 | 100 | 110 | 125 => scale,
+                _ => 100,
+            };
+        }
+        if let Some(compact) = partial.compact_mode {
+            current.compact_mode = compact;
+        }
+        if let Some(show_sb) = partial.show_status_bar {
+            current.show_status_bar = show_sb;
+        }
+        if let Some(lang) = partial.language {
+            current.language = if lang.eq_ignore_ascii_case("bn") {
+                "bn".to_string()
+            } else {
+                "en".to_string()
+            };
+        }
+        if let Some(ob) = partial.onboarding_completed {
+            current.onboarding_completed = ob;
+        }
+        if let Some(dbg) = partial.debug_perf_hud {
+            current.debug_perf_hud = dbg;
+        }
+        if let Some(pinned) = partial.pinned_tools {
+            current.pinned_tools = pinned.into_iter().take(16).collect();
+        }
+        if let Some(tb_cfg) = partial.toolbar_config {
+            current.toolbar_config = Some(tb_cfg);
         }
         if let Some(ocr_pref) = partial.last_ocr_settings {
             current.last_ocr_settings = OcrPreferences {

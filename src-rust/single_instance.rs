@@ -124,7 +124,7 @@ mod win {
     }
 
     pub fn acquire_boot_lock() -> Option<BootLock> {
-        let wide: Vec<u16> = std::ffi::OsStr::new("Local\\PDFForgeStudio_BootSync_v1")
+        let wide: Vec<u16> = std::ffi::OsStr::new("Local\\PDFpori_BootSync_v1")
             .encode_wide()
             .chain(std::iter::once(0))
             .collect();

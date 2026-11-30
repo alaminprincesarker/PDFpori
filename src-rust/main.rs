@@ -130,18 +130,90 @@ mod win32_frame {
         fn CreateSolidBrush(color: u32) -> isize;
     }
 
+    #[link(name = "advapi32")]
+    extern "system" {
+        fn RegGetValueW(
+            hkey: isize,
+            lpSubKey: *const u16,
+            lpValue: *const u16,
+            dwFlags: u32,
+            pdwType: *mut u32,
+            pvData: *mut c_void,
+            pcbData: *mut u32,
+        ) -> i32;
+    }
+
     extern "system" {
         fn SetClassLongPtrW(hwnd: isize, nIndex: i32, dwNewLong: isize) -> isize;
         fn ShowWindow(hwnd: isize, nCmdShow: i32) -> i32;
     }
 
-    pub fn apply_frameless_appearance(window: &tao::window::Window, sharp_corners: bool) {
+    fn wide_z(s: &str) -> Vec<u16> {
+        s.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+
+    pub fn detect_windows_theme() -> &'static str {
+        const HKEY_CURRENT_USER: isize = -2147483647isize; // 0x80000001
+        const RRF_RT_REG_DWORD: u32 = 0x00000010;
+        const RRF_RT_REG_SZ: u32 = 0x00000002;
+        unsafe {
+            // Check High Contrast flag first (HKCU\Control Panel\Accessibility\HighContrast\Flags)
+            let hc_sub = wide_z("Control Panel\\Accessibility\\HighContrast");
+            let hc_val = wide_z("Flags");
+            let mut hc_buf = [0u16; 32];
+            let mut hc_bytes = (hc_buf.len() * 2) as u32;
+            if RegGetValueW(
+                HKEY_CURRENT_USER,
+                hc_sub.as_ptr(),
+                hc_val.as_ptr(),
+                RRF_RT_REG_SZ,
+                core::ptr::null_mut(),
+                hc_buf.as_mut_ptr() as *mut c_void,
+                &mut hc_bytes,
+            ) == 0
+            {
+                let len = (hc_bytes as usize / 2).saturating_sub(1);
+                if let Ok(s) = String::from_utf16(&hc_buf[..len.min(hc_buf.len())]) {
+                    if let Ok(flags) = s.trim().parse::<u32>() {
+                        if (flags & 0x1) != 0 {
+                            return "high-contrast";
+                        }
+                    }
+                }
+            }
+
+            // Check Windows Light/Dark app preference (AppsUseLightTheme: 1 = Light, 0 = Dark)
+            let sub = wide_z("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize");
+            let val = wide_z("AppsUseLightTheme");
+            let mut dword: u32 = 0;
+            let mut size: u32 = 4;
+            if RegGetValueW(
+                HKEY_CURRENT_USER,
+                sub.as_ptr(),
+                val.as_ptr(),
+                RRF_RT_REG_DWORD,
+                core::ptr::null_mut(),
+                &mut dword as *mut u32 as *mut c_void,
+                &mut size,
+            ) == 0
+            {
+                return if dword != 0 { "light" } else { "dark" };
+            }
+        }
+        "dark"
+    }
+
+    pub fn apply_frameless_appearance(
+        window: &tao::window::Window,
+        sharp_corners: bool,
+        is_dark: bool,
+    ) {
         let hwnd = window.hwnd() as isize;
         if hwnd == 0 {
             return;
         }
         unsafe {
-            let dark: i32 = 1;
+            let dark: i32 = if is_dark { 1 } else { 0 };
             let _ = DwmSetWindowAttribute(
                 hwnd,
                 DWMWA_USE_IMMERSIVE_DARK_MODE,
@@ -166,10 +238,33 @@ mod win32_frame {
                 &corner_pref as *const i32 as *const c_void,
                 4,
             );
-            // #1e1e1e in BGR COLORREF so non-client/background never flashes white or classic gray
-            let dark_brush = CreateSolidBrush(0x001E1E1E);
-            if dark_brush != 0 {
-                let _ = SetClassLongPtrW(hwnd, GCLP_HBRBACKGROUND, dark_brush);
+            // Match active theme surround: #1b1c20 (dark) vs #d8dce3 (light) in BGR COLORREF
+            let brush_color: u32 = if is_dark { 0x00201C1B } else { 0x00E3DCD8 };
+            let brush = CreateSolidBrush(brush_color);
+            if brush != 0 {
+                let _ = SetClassLongPtrW(hwnd, GCLP_HBRBACKGROUND, brush);
+            }
+        }
+    }
+
+    pub fn set_theme_mode(window: &tao::window::Window, is_dark: bool) {
+        let hwnd = window.hwnd() as isize;
+        if hwnd == 0 {
+            return;
+        }
+        unsafe {
+            let dark: i32 = if is_dark { 1 } else { 0 };
+            let _ = DwmSetWindowAttribute(
+                hwnd,
+                DWMWA_USE_IMMERSIVE_DARK_MODE,
+                &dark as *const i32 as *const c_void,
+                4,
+            );
+            // BGR COLORREF: #1b1c20 (dark) vs #d8dce3 (light)
+            let brush_color: u32 = if is_dark { 0x00201C1B } else { 0x00E3DCD8 };
+            let brush = CreateSolidBrush(brush_color);
+            if brush != 0 {
+                let _ = SetClassLongPtrW(hwnd, GCLP_HBRBACKGROUND, brush);
             }
         }
     }
@@ -219,6 +314,7 @@ enum UserEvent {
     CloseTimeoutFallback,
     ToggleFullScreen,
     SetFullScreen(bool),
+    SetWindowTheme(bool),
     DragWindow,
     DragEnter,
     DragLeave,
@@ -970,7 +1066,7 @@ const INIT_BRIDGE_SCRIPT: &str = r#"
 (function () {
   if (window.electronAPI) return;
 
-  window.__pdfforgeState = {
+  window.__pdfporiState = {
     isMaximized: true,
     isFullScreen: false,
     maxListeners: new Set(),
@@ -981,38 +1077,38 @@ const INIT_BRIDGE_SCRIPT: &str = r#"
     pendingOpenFiles: [],
   };
 
-  window.__pdfforgeNotifyMaximized = function (val) {
-    window.__pdfforgeState.isMaximized = !!val;
-    window.__pdfforgeState.maxListeners.forEach(function (cb) {
+  window.__pdfporiNotifyMaximized = function (val) {
+    window.__pdfporiState.isMaximized = !!val;
+    window.__pdfporiState.maxListeners.forEach(function (cb) {
       try { cb(!!val); } catch (e) {}
     });
   };
 
-  window.__pdfforgeNotifyFullScreen = function (val) {
-    window.__pdfforgeState.isFullScreen = !!val;
-    window.__pdfforgeState.fsListeners.forEach(function (cb) {
+  window.__pdfporiNotifyFullScreen = function (val) {
+    window.__pdfporiState.isFullScreen = !!val;
+    window.__pdfporiState.fsListeners.forEach(function (cb) {
       try { cb(!!val); } catch (e) {}
     });
   };
 
-  window.__pdfforgeNotifyOpenFile = function (filePath) {
+  window.__pdfporiNotifyOpenFile = function (filePath) {
     if (!filePath) return;
-    if (window.__pdfforgeState.openFileListeners.size === 0) {
-      window.__pdfforgeState.pendingOpenFile = filePath;
-      if (!window.__pdfforgeState.pendingOpenFiles.includes(filePath)) {
-        window.__pdfforgeState.pendingOpenFiles.push(filePath);
+    if (window.__pdfporiState.openFileListeners.size === 0) {
+      window.__pdfporiState.pendingOpenFile = filePath;
+      if (!window.__pdfporiState.pendingOpenFiles.includes(filePath)) {
+        window.__pdfporiState.pendingOpenFiles.push(filePath);
       }
     } else {
-      window.__pdfforgeState.openFileListeners.forEach(function (cb) {
+      window.__pdfporiState.openFileListeners.forEach(function (cb) {
         try { cb(filePath); } catch (e) {}
       });
     }
   };
 
-  window.__pdfforgeNotifyOpenFiles = function (paths) {
+  window.__pdfporiNotifyOpenFiles = function (paths) {
     if (!Array.isArray(paths) || paths.length === 0) return;
     for (var i = 0; i < paths.length; i++) {
-      window.__pdfforgeNotifyOpenFile(paths[i]);
+      window.__pdfporiNotifyOpenFile(paths[i]);
     }
   };
 
@@ -1043,8 +1139,8 @@ const INIT_BRIDGE_SCRIPT: &str = r#"
       sendWindowCmd('unmaximize');
     },
     closeWindow: async function () {
-      if (typeof window.__pdfforgeRequestClose === 'function') {
-        window.__pdfforgeRequestClose();
+      if (typeof window.__pdfporiRequestClose === 'function') {
+        window.__pdfporiRequestClose();
       } else {
         sendWindowCmd('close');
       }
@@ -1056,10 +1152,10 @@ const INIT_BRIDGE_SCRIPT: &str = r#"
       sendWindowCmd('dragWindow');
     },
     isWindowMaximized: async function () {
-      return !!window.__pdfforgeState.isMaximized;
+      return !!window.__pdfporiState.isMaximized;
     },
     printDocument: async function () {
-      window.dispatchEvent(new CustomEvent('pdfforge-open-print'));
+      window.dispatchEvent(new CustomEvent('pdfpori-open-print'));
     },
     listPrinters: async function () {
       return await apiPostJson('/print/listPrinters', {});
@@ -1068,30 +1164,30 @@ const INIT_BRIDGE_SCRIPT: &str = r#"
       return await apiPostJson('/print/direct', opts || {});
     },
     toggleFullScreen: async function () {
-      const next = !window.__pdfforgeState.isFullScreen;
-      window.__pdfforgeState.isFullScreen = next;
+      const next = !window.__pdfporiState.isFullScreen;
+      window.__pdfporiState.isFullScreen = next;
       sendWindowCmd('setFullScreen', next);
       return next;
     },
     setFullScreen: async function (next) {
       const flag = !!next;
-      window.__pdfforgeState.isFullScreen = flag;
+      window.__pdfporiState.isFullScreen = flag;
       sendWindowCmd('setFullScreen', flag);
       return flag;
     },
     isFullScreen: async function () {
-      return !!window.__pdfforgeState.isFullScreen;
+      return !!window.__pdfporiState.isFullScreen;
     },
     onFullScreenChange: function (callback) {
-      window.__pdfforgeState.fsListeners.add(callback);
+      window.__pdfporiState.fsListeners.add(callback);
       return function () {
-        window.__pdfforgeState.fsListeners.delete(callback);
+        window.__pdfporiState.fsListeners.delete(callback);
       };
     },
     onWindowStateChange: function (callback) {
-      window.__pdfforgeState.maxListeners.add(callback);
+      window.__pdfporiState.maxListeners.add(callback);
       return function () {
-        window.__pdfforgeState.maxListeners.delete(callback);
+        window.__pdfporiState.maxListeners.delete(callback);
       };
     },
 
@@ -1200,6 +1296,9 @@ const INIT_BRIDGE_SCRIPT: &str = r#"
     notifyWindowReady: function () {
       sendWindowCmd('windowReady');
     },
+    setWindowTheme: function (isDark) {
+      sendWindowCmd('setWindowTheme', { value: !!isDark });
+    },
     listSignatures: async function () {
       return await apiPostJson('/signatures/list', {});
     },
@@ -1212,7 +1311,7 @@ const INIT_BRIDGE_SCRIPT: &str = r#"
 
     // System & App Info
     getPlatform: function () {
-      return window.__pdfforgePlatform || 'unknown';
+      return window.__pdfporiPlatform || 'unknown';
     },
     getAppVersion: async function () {
       try {
@@ -1394,18 +1493,18 @@ const INIT_BRIDGE_SCRIPT: &str = r#"
 
     // Listeners
     onFileOpenRequest: function (callback) {
-      window.__pdfforgeState.openFileListeners.add(callback);
-      const pendingList = Array.isArray(window.__pdfforgeState.pendingOpenFiles)
-        ? window.__pdfforgeState.pendingOpenFiles.slice()
+      window.__pdfporiState.openFileListeners.add(callback);
+      const pendingList = Array.isArray(window.__pdfporiState.pendingOpenFiles)
+        ? window.__pdfporiState.pendingOpenFiles.slice()
         : [];
       if (
-        window.__pdfforgeState.pendingOpenFile &&
-        !pendingList.includes(window.__pdfforgeState.pendingOpenFile)
+        window.__pdfporiState.pendingOpenFile &&
+        !pendingList.includes(window.__pdfporiState.pendingOpenFile)
       ) {
-        pendingList.unshift(window.__pdfforgeState.pendingOpenFile);
+        pendingList.unshift(window.__pdfporiState.pendingOpenFile);
       }
-      window.__pdfforgeState.pendingOpenFile = null;
-      window.__pdfforgeState.pendingOpenFiles = [];
+      window.__pdfporiState.pendingOpenFile = null;
+      window.__pdfporiState.pendingOpenFiles = [];
       if (pendingList.length > 0) {
         setTimeout(function () {
           for (var i = 0; i < pendingList.length; i++) {
@@ -1416,17 +1515,17 @@ const INIT_BRIDGE_SCRIPT: &str = r#"
       // Flush any multi-click / IPC files queued in Rust before React mounted
       apiPostJson('/app/ready', {}).then(function (res) {
         if (res && Array.isArray(res.pendingFiles) && res.pendingFiles.length > 0) {
-          window.__pdfforgeNotifyOpenFiles(res.pendingFiles);
+          window.__pdfporiNotifyOpenFiles(res.pendingFiles);
         }
       }).catch(function () {});
       return function () {
-        window.__pdfforgeState.openFileListeners.delete(callback);
+        window.__pdfporiState.openFileListeners.delete(callback);
       };
     },
     onMenuAction: function (callback) {
-      window.__pdfforgeState.menuActionListeners.add(callback);
+      window.__pdfporiState.menuActionListeners.add(callback);
       return function () {
-        window.__pdfforgeState.menuActionListeners.delete(callback);
+        window.__pdfporiState.menuActionListeners.delete(callback);
       };
     },
   };
@@ -1478,7 +1577,7 @@ const INIT_BRIDGE_SCRIPT: &str = r#"
         e.preventDefault();
       }
       if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'Tab' || e.key === 'PageUp' || e.key === 'PageDown')) {
-        window.dispatchEvent(new CustomEvent('pdfforge-tab-nav-key', {
+        window.dispatchEvent(new CustomEvent('pdfpori-tab-nav-key', {
           detail: { key: e.key, shiftKey: !!e.shiftKey }
         }));
         e.preventDefault();
@@ -1520,7 +1619,7 @@ const INIT_BRIDGE_SCRIPT: &str = r#"
     listSystemFonts: function () { return window.electronAPI.listSystemFonts(); }
   };
 
-  window.pdfforgeOcr = {
+  window.pdfporiOcr = {
     detectScanned: function (filePath, page) {
       return apiPostJson('/ocr/detectScanned', { filePath: filePath, page: page });
     },
@@ -2399,19 +2498,19 @@ fn handle_api_request(
                 .map(|p| p.to_string_lossy().to_string())
                 .unwrap_or_default();
             let install_dir = installer::get_default_install_dir();
-            let is_installed = install_dir.join("PDFForge.exe").exists();
+            let is_installed = install_dir.join("PDFpori.exe").exists();
             responder.respond(json_response(
                 StatusCode::OK,
                 &json!({
-                    "name": "PDFForge Studio",
+                    "name": "PDFpori",
                     "version": env!("CARGO_PKG_VERSION"),
                     "developer": "Md. Alamin",
                     "email": "alaminprincesarker@gmail.com",
-                    "publisher": "Md. Alamin (PDFForge Studio)",
-                    "packageId": "com.alamin.pdfforge.studio",
-                    "repository": "https://github.com/alaminprincesarker/pdfforge-studio",
-                    "website": "https://alaminprincesarker.github.io/pdfforge-studio/",
-                    "updateManifestUrl": "https://alaminprincesarker.github.io/pdfforge-studio/update.json",
+                    "publisher": "Md. Alamin (PDFpori)",
+                    "packageId": "com.alamin.pdfpori",
+                    "repository": "https://github.com/alaminprincesarker/PDFpori",
+                    "website": "https://alaminprincesarker.github.io/PDFpori/",
+                    "updateManifestUrl": "https://alaminprincesarker.github.io/PDFpori/update.json",
                     "stack": "Rust (tao + wry WebView2) + React 18 + PDF.js + pdf-lib",
                     "license": "MIT Open License",
                     "platform": std::env::consts::OS,
@@ -3511,11 +3610,31 @@ fn main() {
         });
     }
     let pdf_workspace = PdfWorkspaceEngine::new();
-    {
-        let init_settings = store.lock().unwrap_or_else(|e| e.into_inner()).get_settings();
-        pdf_workspace.set_render_budget_mb(init_settings.memory_budget_mb);
-        disk_cache::set_disk_cache_limit_mb(init_settings.disk_cache_limit_mb);
-    }
+    let init_settings = store.lock().unwrap_or_else(|e| e.into_inner()).get_settings();
+    pdf_workspace.set_render_budget_mb(init_settings.memory_budget_mb);
+    disk_cache::set_disk_cache_limit_mb(init_settings.disk_cache_limit_mb);
+
+    let init_resolved_theme: &'static str = match init_settings.theme.trim().to_ascii_lowercase().as_str() {
+        "light" => "light",
+        "high-contrast" => "high-contrast",
+        "dark" => "dark",
+        _ => {
+            #[cfg(target_os = "windows")]
+            {
+                win32_frame::detect_windows_theme()
+            }
+            #[cfg(not(target_os = "windows"))]
+            {
+                "dark"
+            }
+        }
+    };
+    let init_is_dark = init_resolved_theme != "light";
+    let init_bg_rgba: (u8, u8, u8, u8) = match init_resolved_theme {
+        "light" => (216, 220, 227, 255),         // #d8dce3
+        "high-contrast" => (26, 26, 26, 255),    // #1a1a1a
+        _ => (27, 28, 32, 255),                  // #1b1c20
+    };
     let stream_registry = FileStreamRegistry::new();
     let job_registry = BackgroundJobRegistry::new();
     let ocr_jobs = ocr::OcrJobManager::new();
@@ -3532,7 +3651,7 @@ fn main() {
     let app_icon = tao::window::Icon::from_rgba(ICON_RGBA_BYTES.to_vec(), 64, 64).ok();
 
     let window = WindowBuilder::new()
-        .with_title("PDFForge")
+        .with_title("PDFpori")
         .with_window_icon(app_icon)
         .with_inner_size(LogicalSize::new(1360.0, 860.0))
         .with_min_inner_size(LogicalSize::new(920.0, 600.0))
@@ -3546,15 +3665,15 @@ fn main() {
         single_instance::register_window(ig, &window);
     }
     #[cfg(target_os = "windows")]
-    win32_frame::apply_frameless_appearance(&window, true);
-    // Show dark-painted native frame immediately (GCLP_HBRBACKGROUND = #1e1e1e -> zero white flash, <100ms)
+    win32_frame::apply_frameless_appearance(&window, true, init_is_dark);
+    // Show theme-matched native frame immediately (matches user Light/Dark/System setting with zero flash)
     window.set_visible(true);
     perf::mark_window_visible();
     window.set_focus();
 
     let web_data_dir = std::env::var_os("LOCALAPPDATA")
         .map(std::path::PathBuf::from)
-        .map(|p| p.join("PDFForge").join("webview2"))
+        .map(|p| p.join("PDFpori").join("webview2"))
         .unwrap_or_else(|| store.lock().unwrap_or_else(|e| e.into_inner()).user_data_dir().join("webview2"));
     let _ = fs::create_dir_all(&web_data_dir);
     let mut web_context = WebContext::new(Some(web_data_dir));
@@ -3571,9 +3690,24 @@ fn main() {
     let proxy_for_close = proxy.clone();
     let proxy_for_protocol = proxy.clone();
 
+    let init_appearance_json = serde_json::to_string(&json!({
+        "theme": init_settings.theme,
+        "resolvedTheme": init_resolved_theme,
+        "accentColor": init_settings.accent_color,
+        "uiScale": init_settings.ui_scale,
+        "compactMode": init_settings.compact_mode,
+        "showStatusBar": init_settings.show_status_bar,
+        "language": init_settings.language,
+        "reduceAnimations": init_settings.reduce_animations,
+        "debugPerfHud": init_settings.debug_perf_hud,
+        "onboardingCompleted": init_settings.onboarding_completed,
+    }))
+    .unwrap_or_else(|_| "{}".to_string());
+
     let mut init_script = format!(
-        "window.__pdfforgePlatform = {:?};\n{}",
+        "window.__pdfporiPlatform = {:?};\nwindow.__pdfporiInitialSettings = {};\n{}",
         std::env::consts::OS,
+        init_appearance_json,
         INIT_BRIDGE_SCRIPT
     );
     if let Some(ref cfg) = perf_bench_cfg {
@@ -3581,20 +3715,20 @@ fn main() {
             "outputPath": cfg.output_json,
             "files": cfg.files,
         })) {
-            init_script.push_str(&format!("\nwindow.__pdfforgePerfBench = {};\n", cfg_json));
+            init_script.push_str(&format!("\nwindow.__pdfporiPerfBench = {};\n", cfg_json));
         }
     }
     if !cli_pdfs.is_empty() {
         if let Ok(escaped) = serde_json::to_string(&cli_pdfs) {
             init_script.push_str(&format!(
-                "\nwindow.__pdfforgeNotifyOpenFiles({});\n",
+                "\nwindow.__pdfporiNotifyOpenFiles({});\n",
                 escaped
             ));
         }
     }
 
     let builder = WebViewBuilder::with_web_context(&mut web_context)
-        .with_background_color((30, 30, 30, 255))
+        .with_background_color(init_bg_rgba)
         .with_hotkeys_zoom(true)
         .with_initialization_script(&init_script);
     #[cfg(not(debug_assertions))]
@@ -3647,7 +3781,7 @@ fn main() {
             }
             true
         })
-        .with_asynchronous_custom_protocol("pdfforge".into(), move |_webview_id, request, raw_responder| {
+        .with_asynchronous_custom_protocol("pdfpori".into(), move |_webview_id, request, raw_responder| {
             let uri = request.uri();
             let path = uri.path();
             let query = uri.query();
@@ -3896,6 +4030,10 @@ fn main() {
                         let next = parsed.value.unwrap_or(false);
                         let _ = proxy_for_ipc.send_event(UserEvent::SetFullScreen(next));
                     }
+                    "setWindowTheme" => {
+                        let is_dark = parsed.value.unwrap_or(true);
+                        let _ = proxy_for_ipc.send_event(UserEvent::SetWindowTheme(is_dark));
+                    }
                     "dragWindow" => {
                         let _ = proxy_for_ipc.send_event(UserEvent::DragWindow);
                     }
@@ -3909,13 +4047,14 @@ fn main() {
             }
             false
         })
-        .with_url("pdfforge://localhost/index.html")
+        .with_url("pdfpori://localhost/index.html")
         .build(&window)
         .expect("Failed to initialize Rust WebView2");
 
     let mut last_maximized = window.is_maximized();
     let mut last_fullscreen = window.fullscreen().is_some();
     let mut was_maximized_before_fs = true;
+    let mut current_is_dark = init_is_dark;
     let mut close_pending = false;
     let mut awaiting_user_close_prompt = false;
     let mut window_shown = true;
@@ -3946,7 +4085,7 @@ fn main() {
                     close_pending = true;
                     awaiting_user_close_prompt = false;
                     let _ = webview.evaluate_script(
-                        "window.__pdfforgeRequestClose && window.__pdfforgeRequestClose();",
+                        "window.__pdfporiRequestClose && window.__pdfporiRequestClose();",
                     );
                     let p_close = proxy_for_close.clone();
                     spawn_guarded(move || {
@@ -3964,17 +4103,17 @@ fn main() {
                 if is_max != last_maximized {
                     last_maximized = is_max;
                     let _ = webview.evaluate_script(&format!(
-                        "window.__pdfforgeNotifyMaximized && window.__pdfforgeNotifyMaximized({});",
+                        "window.__pdfporiNotifyMaximized && window.__pdfporiNotifyMaximized({});",
                         is_max
                     ));
                 }
                 let is_fs = window.fullscreen().is_some();
                 #[cfg(target_os = "windows")]
-                win32_frame::apply_frameless_appearance(&window, is_fs || is_max);
+                win32_frame::apply_frameless_appearance(&window, is_fs || is_max, current_is_dark);
                 if is_fs != last_fullscreen {
                     last_fullscreen = is_fs;
                     let _ = webview.evaluate_script(&format!(
-                        "window.__pdfforgeNotifyFullScreen && window.__pdfforgeNotifyFullScreen({});",
+                        "window.__pdfporiNotifyFullScreen && window.__pdfporiNotifyFullScreen({});",
                         is_fs
                     ));
                 }
@@ -3993,24 +4132,29 @@ fn main() {
                 UserEvent::Minimize => {
                     window.set_minimized(true);
                 }
+                UserEvent::SetWindowTheme(is_dark) => {
+                    current_is_dark = is_dark;
+                    #[cfg(target_os = "windows")]
+                    win32_frame::set_theme_mode(&window, is_dark);
+                }
                 UserEvent::Maximize => {
                     window.set_maximized(true);
                     last_maximized = true;
                     #[cfg(target_os = "windows")]
-                    win32_frame::apply_frameless_appearance(&window, true);
+                    win32_frame::apply_frameless_appearance(&window, true, current_is_dark);
                     sync_webview_bounds(&window, &webview);
                     let _ = webview.evaluate_script(
-                        "window.__pdfforgeNotifyMaximized && window.__pdfforgeNotifyMaximized(true);",
+                        "window.__pdfporiNotifyMaximized && window.__pdfporiNotifyMaximized(true);",
                     );
                 }
                 UserEvent::Unmaximize => {
                     window.set_maximized(false);
                     last_maximized = false;
                     #[cfg(target_os = "windows")]
-                    win32_frame::apply_frameless_appearance(&window, window.fullscreen().is_some());
+                    win32_frame::apply_frameless_appearance(&window, window.fullscreen().is_some(), current_is_dark);
                     sync_webview_bounds(&window, &webview);
                     let _ = webview.evaluate_script(
-                        "window.__pdfforgeNotifyMaximized && window.__pdfforgeNotifyMaximized(false);",
+                        "window.__pdfporiNotifyMaximized && window.__pdfporiNotifyMaximized(false);",
                     );
                 }
                 UserEvent::Close => {
@@ -4018,7 +4162,7 @@ fn main() {
                         close_pending = true;
                         awaiting_user_close_prompt = false;
                         let _ = webview.evaluate_script(
-                            "window.__pdfforgeRequestClose && window.__pdfforgeRequestClose();",
+                            "window.__pdfporiRequestClose && window.__pdfporiRequestClose();",
                         );
                         let p_close = proxy_for_close.clone();
                         spawn_guarded(move || {
@@ -4077,7 +4221,7 @@ fn main() {
                     let now_max = window.is_maximized();
                     #[cfg(target_os = "windows")]
                     {
-                        win32_frame::apply_frameless_appearance(&window, next || now_max);
+                        win32_frame::apply_frameless_appearance(&window, next || now_max, current_is_dark);
                         win32_frame::set_transitions_disabled(&window, false);
                     }
                     sync_webview_bounds(&window, &webview);
@@ -4085,9 +4229,9 @@ fn main() {
                     let _ = webview.focus();
                     window.request_redraw();
                     let _ = webview.evaluate_script(&format!(
-                        "window.__pdfforgeState && (window.__pdfforgeState.isFullScreen = {fs}, window.__pdfforgeState.isMaximized = {mx}); \
-                         window.__pdfforgeNotifyFullScreen && window.__pdfforgeNotifyFullScreen({fs}); \
-                         window.__pdfforgeNotifyMaximized && window.__pdfforgeNotifyMaximized({mx}); \
+                        "window.__pdfporiState && (window.__pdfporiState.isFullScreen = {fs}, window.__pdfporiState.isMaximized = {mx}); \
+                         window.__pdfporiNotifyFullScreen && window.__pdfporiNotifyFullScreen({fs}); \
+                         window.__pdfporiNotifyMaximized && window.__pdfporiNotifyMaximized({mx}); \
                          window.dispatchEvent(new Event('resize')); \
                          setTimeout(function(){{ window.dispatchEvent(new Event('resize')); }}, 80);",
                         fs = next,
@@ -4099,23 +4243,23 @@ fn main() {
                 }
                 UserEvent::DragEnter => {
                     let _ = webview.evaluate_script(
-                        "window.__pdfforgeDragEnter && window.__pdfforgeDragEnter();",
+                        "window.__pdfporiDragEnter && window.__pdfporiDragEnter();",
                     );
                 }
                 UserEvent::DragLeave => {
                     let _ = webview.evaluate_script(
-                        "window.__pdfforgeDragLeave && window.__pdfforgeDragLeave();",
+                        "window.__pdfporiDragLeave && window.__pdfporiDragLeave();",
                     );
                 }
                 UserEvent::DropFiles(paths) => {
                     if let Ok(json_paths) = serde_json::to_string(&paths) {
                         let _ = webview.evaluate_script(&format!(
-                            "window.__pdfforgeDropFiles && window.__pdfforgeDropFiles({});",
+                            "window.__pdfporiDropFiles && window.__pdfporiDropFiles({});",
                             json_paths
                         ));
                     } else {
                         let _ = webview.evaluate_script(
-                            "window.__pdfforgeDragLeave && window.__pdfforgeDragLeave();",
+                            "window.__pdfporiDragLeave && window.__pdfporiDragLeave();",
                         );
                     }
                 }
@@ -4130,7 +4274,7 @@ fn main() {
                         if webview_ready.load(Ordering::SeqCst) {
                             if let Ok(json_paths) = serde_json::to_string(&pdfs) {
                                 let _ = webview.evaluate_script(&format!(
-                                    "window.__pdfforgeNotifyOpenFiles && window.__pdfforgeNotifyOpenFiles({});",
+                                    "window.__pdfporiNotifyOpenFiles && window.__pdfporiNotifyOpenFiles({});",
                                     json_paths
                                 ));
                             }
@@ -4172,7 +4316,7 @@ fn main() {
                     if webview_ready.load(Ordering::SeqCst) {
                         if let Ok(json_paths) = serde_json::to_string(&pdfs) {
                             let _ = webview.evaluate_script(&format!(
-                                "window.__pdfforgeNotifyOpenFiles && window.__pdfforgeNotifyOpenFiles({});",
+                                "window.__pdfporiNotifyOpenFiles && window.__pdfporiNotifyOpenFiles({});",
                                 json_paths
                             ));
                         }

@@ -5,16 +5,52 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self' pdfforge: 'unsafe-inline' blob: data:; script-src 'self' pdfforge: 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' pdfforge: 'unsafe-inline'; font-src 'self' pdfforge: data:; img-src 'self' pdfforge: data: blob:; worker-src 'self' pdfforge: blob:; connect-src 'self' pdfforge: blob: data:;"
+      content="default-src 'self' pdfpori: 'unsafe-inline' blob: data:; script-src 'self' pdfpori: 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' pdfpori: 'unsafe-inline'; font-src 'self' pdfpori: data:; img-src 'self' pdfpori: data: blob:; worker-src 'self' pdfpori: blob:; connect-src 'self' pdfpori: blob: data:;"
     />
-    <title>PDFForge</title>
+    <title>PDFpori</title>
+    <!-- Pre-paint Theme (Rust-injected settings first, then localStorage cache) — Zero Black/White Flash -->
+    <script>
+      (function () {
+        try {
+          var init = window.__pdfporiInitialSettings || null;
+          var rawTheme = (init && init.theme) || localStorage.getItem("pdfpori_theme_cache") || "system";
+          var resolved = (init && init.resolvedTheme) || rawTheme;
+          if (resolved === "system") {
+            if (window.matchMedia && window.matchMedia("(forced-colors: active)").matches) resolved = "high-contrast";
+            else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) resolved = "light";
+            else resolved = "dark";
+          }
+          var accent = (init && init.accentColor) || localStorage.getItem("pdfpori_accent_cache") || "blue";
+          var scale = (init && init.uiScale) ? String(init.uiScale) : (localStorage.getItem("pdfpori_scale_cache") || "100");
+          var compact = init && typeof init.compactMode === "boolean"
+            ? (init.compactMode ? "true" : "false")
+            : (localStorage.getItem("pdfpori_compact_cache") === "false" ? "false" : "true");
+          var lang = (init && init.language) || localStorage.getItem("pdfpori_lang") || "en";
+
+          var root = document.documentElement;
+          root.setAttribute("data-theme", resolved);
+          root.setAttribute("data-accent", accent);
+          root.setAttribute("data-ui-scale", scale);
+          root.setAttribute("data-compact", compact);
+          root.lang = lang;
+          root.setAttribute("data-lang", lang);
+
+          localStorage.setItem("pdfpori_theme_cache", rawTheme);
+          localStorage.setItem("pdfpori_accent_cache", accent);
+          localStorage.setItem("pdfpori_scale_cache", scale);
+          localStorage.setItem("pdfpori_compact_cache", compact);
+          localStorage.setItem("pdfpori_lang", lang);
+        } catch (_) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="./ui/design-tokens.css">
     <!-- Preload PDF.js worker so the worker pool warms up immediately -->
     <link rel="modulepreload" href="./assets/pdf.worker.min-D6GDQ74a.mjs" />
-    <!-- Critical Dark Theme & Splash CSS Inlined (Zero White Flash Before First Paint) -->
+    <!-- Critical Theme & Splash CSS Inlined (Zero White Flash Before First Paint) -->
     <style>
       html, body, #root {
-        background-color: #1e1e1e;
-        color: #fff;
+        background-color: var(--bg-canvas, #1b1c20);
+        color: var(--text-primary, #f3f5f8);
         margin: 0;
         padding: 0;
         overflow: hidden;
@@ -22,21 +58,21 @@
         overscroll-behavior: none;
         border: none !important;
       }
-      #pdfforge-splash {
-        position: fixed; inset: 0; z-index: 2000000; background-color: #1e1e1e;
+      #pdfpori-splash {
+        position: fixed; inset: 0; z-index: 2000200; background-color: var(--bg-canvas, #1b1c20);
         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
         opacity: 1; will-change: opacity;
       }
-      #pdfforge-splash.is-leaving { opacity: 0; transition: opacity 90ms ease-in; pointer-events: none; }
+      #pdfpori-splash.is-leaving { opacity: 0; transition: opacity 110ms ease-in; pointer-events: none; }
       .pf-splash-mark {
-        width: 44px; height: 44px; border-radius: 11px;
-        background: linear-gradient(135deg, #2f6bff, #60a5fa);
+        width: 44px; height: 44px; border-radius: 8px;
+        background: var(--accent, #2563eb);
         display: flex; align-items: center; justify-content: center;
-        color: #fff; font-weight: 800; font-size: 17px; letter-spacing: -0.04em;
+        color: var(--text-on-accent, #ffffff); font-weight: 600; font-size: 16px; letter-spacing: -0.02em;
       }
-      .pf-splash-title { color: #f3f4f6; font-family: "Segoe UI", sans-serif; font-size: 13px; font-weight: 600; }
-      .pf-splash-track { width: 140px; height: 2px; border-radius: 9999px; background: rgba(255,255,255,0.12); overflow: hidden; }
-      .pf-splash-bar { width: 45%; height: 100%; border-radius: 9999px; background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+      .pf-splash-title { color: var(--text-primary, #f3f5f8); font-family: var(--font-sans); font-size: 14px; font-weight: 600; }
+      .pf-splash-track { width: 140px; height: 3px; border-radius: 9999px; background: var(--bg-surface-3, #2d3038); overflow: hidden; }
+      .pf-splash-bar { width: 45%; height: 100%; border-radius: 9999px; background: var(--accent, #2563eb); }
       ::-webkit-scrollbar-corner { background: transparent !important; }
       .textLayer, .textLayer span, .textLayer br, .select-text {
         -webkit-user-select: text !important;
@@ -54,19 +90,20 @@
         will-change: transform;
       }
       /* Universal Dialog / Modal Top Priority Stacking & Interactivity */
-      [data-pdfforge-modal], .pdfforge-modal-backdrop, [role="dialog"] {
+      [data-pdfpori-modal], .pdfpori-modal-backdrop, [role="dialog"] {
         position: fixed !important; inset: 0 !important; z-index: 999999 !important;
         pointer-events: auto !important; isolation: isolate !important;
       }
-      [data-pdfforge-modal] *, .pdfforge-modal-backdrop * { pointer-events: auto; }
-      [data-pdfforge-close], button[data-pdfforge-close], [data-dismiss-modal] {
+      [data-pdfpori-modal] *, .pdfpori-modal-backdrop * { pointer-events: auto; }
+      [data-pdfpori-close], button[data-pdfpori-close], [data-dismiss-modal] {
         pointer-events: auto !important; cursor: pointer !important; position: relative !important; z-index: 100 !important;
       }
-      [data-pdfforge-close] *, button[data-pdfforge-close] *, [data-dismiss-modal] * { pointer-events: none !important; }
+      [data-pdfpori-close] *, button[data-pdfpori-close] *, [data-dismiss-modal] * { pointer-events: none !important; }
       .z-\[100\], .z-\[110\], .z-100 { z-index: 999999 !important; }
     </style>
     <link rel="stylesheet" crossorigin href="./assets/index-ClXAvMiX.css">
-    <link rel="stylesheet" crossorigin href="./assets/motion.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" crossorigin href="./assets/motion.css">
+    <link rel="stylesheet" href="./ui/components.css">
     <script>
       // Signal native Rust window reveal immediately after first dark frame paints (zero white flash, <200ms)
       (function () {
@@ -83,9 +120,9 @@
       import MotionAPI from "./assets/motion.js";
       import PerfAPI from "./assets/pdf-perf.js";
       import PerfLogger from "./assets/perf-logger.js";
-      window.__pdfforgeMotion = MotionAPI;
-      window.__pdfforgePerf = PerfAPI;
-      window.__pdfforgePerfLog = PerfLogger;
+      window.__pdfporiMotion = MotionAPI;
+      window.__pdfporiPerf = PerfAPI;
+      window.__pdfporiPerfLog = PerfLogger;
 
       // Lazy code-split loaders for heavy optional subsystems (Acrobat Edit Engine & OCR UI)
       let _acMod = null, _acPromise = null;
@@ -105,10 +142,10 @@
         __lazy: true,
         getSavedHighlightColor() {
           if (_acMod && _acMod.getSavedHighlightColor) return _acMod.getSavedHighlightColor();
-          try { return localStorage.getItem("pdfforge_highlight_color") || "#facc15"; } catch { return "#facc15"; }
+          try { return localStorage.getItem("pdfpori_highlight_color") || "#facc15"; } catch { return "#facc15"; }
         },
         setSavedHighlightColor(c) {
-          try { localStorage.setItem("pdfforge_highlight_color", c); } catch {}
+          try { localStorage.setItem("pdfpori_highlight_color", c); } catch {}
           if (_acMod && _acMod.setSavedHighlightColor) return _acMod.setSavedHighlightColor(c);
           return c;
         },
@@ -167,13 +204,13 @@
         if (!_ocrPromise) {
           _ocrPromise = import("./assets/ocr-ui.js").then((m) => {
             _ocrMod = m.default || m;
-            window.__pdfforgeOcrUI = _ocrMod;
+            window.__pdfporiOcrUI = _ocrMod;
             return _ocrMod;
           });
         }
         return _ocrPromise;
       };
-      window.__pdfforgeOcrUI = {
+      window.__pdfporiOcrUI = {
         __lazy: true,
         registerViewerContext(ctx) { loadOcr().then((m) => m.registerViewerContext(ctx)).catch(() => {}); },
         onPageDisplayed(ctx) {
@@ -192,7 +229,7 @@
       idleBoot(() => {
         try {
           const st = document.createElement("style");
-          st.id = "pdfforge-lazy-fonts";
+          st.id = "pdfpori-lazy-fonts";
           st.textContent = `
             @font-face { font-family: 'Noto Sans'; src: url('./fonts/NotoSans-Regular.ttf') format('truetype'); font-weight: 100 900; font-style: normal; font-display: swap; }
             @font-face { font-family: 'Noto Serif'; src: url('./fonts/NotoSerif-Regular.ttf') format('truetype'); font-weight: 100 900; font-style: normal; font-display: swap; }
@@ -212,26 +249,27 @@
           document.head.appendChild(st);
         } catch (_) {}
         try {
-          // Pre-warm PDF.js worker right after first paint (on macOS pdfforge://, prepares self-contained Blob worker)
-          if (window.__pdfforgePerf && window.__pdfforgePerf.ensureWorkerReady) {
-            window.__pdfforgePerf.ensureWorkerReady().then(() => {
-              if (window.__pdfforgePerf && window.__pdfforgePerf.getSharedWorker) {
-                window.__pdfforgePerf.getSharedWorker();
+          // Pre-warm PDF.js worker right after first paint (on macOS pdfpori://, prepares self-contained Blob worker)
+          if (window.__pdfporiPerf && window.__pdfporiPerf.ensureWorkerReady) {
+            window.__pdfporiPerf.ensureWorkerReady().then(() => {
+              if (window.__pdfporiPerf && window.__pdfporiPerf.getSharedWorker) {
+                window.__pdfporiPerf.getSharedWorker();
               }
             }).catch(() => {});
-          } else if (window.__pdfforgePerf && window.__pdfforgePerf.getSharedWorker) {
-            window.__pdfforgePerf.getSharedWorker();
+          } else if (window.__pdfporiPerf && window.__pdfporiPerf.getSharedWorker) {
+            window.__pdfporiPerf.getSharedWorker();
           }
         } catch (_) {}
       }, { timeout: 600 });
     </script>
     <script type="module" crossorigin src="./assets/index-11jbxaY0.js"></script>
+    <script type="module" src="./ui/shell-redesign.js"></script>
   </head>
-  <body style="background-color:#1e1e1e" class="bg-viewer text-white overflow-hidden m-0 p-0 antialiased font-sans">
-    <div id="pdfforge-splash" aria-hidden="true">
+  <body class="bg-viewer overflow-hidden m-0 p-0 antialiased font-sans">
+    <div id="pdfpori-splash" aria-hidden="true">
       <div class="pf-splash-logo">
         <div class="pf-splash-mark">PF</div>
-        <div class="pf-splash-title">PDFForge Studio</div>
+        <div class="pf-splash-title">PDFpori</div>
       </div>
       <div class="pf-splash-track"><div class="pf-splash-bar"></div></div>
     </div>
@@ -239,8 +277,8 @@
   
     <script>
       (function() {
-        if (window.__pdfforgeGlobalDialogInit) return;
-        window.__pdfforgeGlobalDialogInit = true;
+        if (window.__pdfporiGlobalDialogInit) return;
+        window.__pdfporiGlobalDialogInit = true;
 
         function closeAllModals(source) {
           try {
@@ -255,22 +293,22 @@
             }
           } catch (_) {}
           try {
-            window.dispatchEvent(new CustomEvent('pdfforge-close-all-modals', { detail: { source: source || 'generic' } }));
+            window.dispatchEvent(new CustomEvent('pdfpori-close-all-modals', { detail: { source: source || 'generic' } }));
           } catch (_) {}
         }
 
         function isModalElement(el) {
           if (!el) return false;
-          return !!(el.closest && (el.closest('[data-pdfforge-modal]') || el.closest('[role="dialog"]')));
+          return !!(el.closest && (el.closest('[data-pdfpori-modal]') || el.closest('[role="dialog"]')));
         }
 
         function onGlobalPointer(ev) {
           var target = ev.target;
           if (!target) return;
-          var modalEl = target.closest && target.closest('[data-pdfforge-modal],[role="dialog"]');
-          if (modalEl && modalEl.hasAttribute('data-pdfforge-managed')) return;
+          var modalEl = target.closest && target.closest('[data-pdfpori-modal],[role="dialog"]');
+          if (modalEl && modalEl.hasAttribute('data-pdfpori-managed')) return;
 
-          var closeBtn = target.closest && target.closest('[data-pdfforge-close], button[data-pdfforge-close], [data-dismiss-modal]');
+          var closeBtn = target.closest && target.closest('[data-pdfpori-close], button[data-pdfpori-close], [data-dismiss-modal]');
           if (!closeBtn && target.closest) {
             var btn = target.closest('button');
             if (btn && isModalElement(btn)) {
@@ -285,7 +323,7 @@
             closeAllModals('close-button');
             return;
           }
-          if (target.hasAttribute && target.hasAttribute('data-pdfforge-modal')) {
+          if (target.hasAttribute && target.hasAttribute('data-pdfpori-modal')) {
             ev.preventDefault();
             ev.stopPropagation();
             if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
@@ -300,9 +338,9 @@
 
         window.addEventListener('keydown', function(ev) {
           if (ev.key === 'Escape') {
-            var managed = document.querySelector('[data-pdfforge-modal][data-pdfforge-managed]');
+            var managed = document.querySelector('[data-pdfpori-modal][data-pdfpori-managed]');
             if (managed) return;
-            var modal = document.querySelector('[data-pdfforge-modal],[role="dialog"]');
+            var modal = document.querySelector('[data-pdfpori-modal],[role="dialog"]');
             var isModalActive = false;
             try {
               if (window.qt && window.qt.getState) {

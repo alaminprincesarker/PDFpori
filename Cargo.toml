@@ -1,15 +1,15 @@
 [package]
-name = "pdfforge"
+name = "pdfpori"
 version = "1.4.0"
 edition = "2021"
-description = "PDFForge - 100% Offline Desktop PDF Reader & Editor (Rust Native Edition)"
+description = "PDFpori - 100% Offline Desktop PDF Reader & Editor (Rust Native Edition)"
 authors = ["Md. Alamin <alaminprincesarker@gmail.com>"]
 license = "MIT"
-repository = "https://github.com/alaminprincesarker/pdfforge-studio"
-homepage = "https://alaminprincesarker.github.io/pdfforge-studio/"
+repository = "https://github.com/alaminprincesarker/PDFpori"
+homepage = "https://alaminprincesarker.github.io/PDFpori/"
 
 [[bin]]
-name = "PDFForge-Rust"
+name = "PDFpori-Rust"
 path = "src-rust/main.rs"
 
 [dependencies]

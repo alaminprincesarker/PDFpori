@@ -1,4 +1,4 @@
-// PDFForge Studio — Built-in Performance Logger & Ctrl+Shift+P HUD Telemetry
+// PDFpori — Built-in Performance Logger & Ctrl+Shift+P HUD Telemetry
 
 const MB = 1024 * 1024;
 
@@ -241,8 +241,8 @@ export async function refreshRustStats() {
 
 export function getSnapshot() {
   const perfStats =
-    window.__pdfforgePerf && typeof window.__pdfforgePerf.getMemoryStats === "function"
-      ? window.__pdfforgePerf.getMemoryStats()
+    window.__pdfporiPerf && typeof window.__pdfporiPerf.getMemoryStats === "function"
+      ? window.__pdfporiPerf.getMemoryStats()
       : {};
   let jsHeapMb = perfStats.jsHeapMb ?? null;
   if (jsHeapMb == null && typeof performance !== "undefined" && performance.memory) {
@@ -323,7 +323,7 @@ export function toggleHud(force) {
     ensureFrameLoop();
     if (!hudEl) {
       hudEl = document.createElement("div");
-      hudEl.id = "pdfforge-perf-hud";
+      hudEl.id = "pdfpori-perf-hud";
       hudEl.style.cssText =
         "position:fixed;top:38px;right:12px;z-index:999990;width:320px;background:rgba(18,18,24,0.94);border:1px solid #3c3c4c;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.45);color:#f3f4f6;padding:10px 12px;user-select:text;";
       hudEl.innerHTML = `
@@ -402,11 +402,11 @@ const PerfLogger = {
 };
 
 if (typeof window !== "undefined") {
-  window.__pdfforgePerfLog = PerfLogger;
+  window.__pdfporiPerfLog = PerfLogger;
 
   // Automated CLI benchmark harness (--perf-bench <output.json> <pdf1> ...)
   async function runAutomatedBench() {
-    const cfg = window.__pdfforgePerfBench;
+    const cfg = window.__pdfporiPerfBench;
     if (!cfg || !Array.isArray(cfg.files) || !cfg.outputPath) return;
 
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -467,7 +467,7 @@ if (typeof window !== "undefined") {
       // Wait for first page canvas with non-zero bitmap dimensions in active viewer
       let firstPaintedMs = null;
       await waitFor(() => {
-        const sc = document.querySelector(`[data-pdfforge-viewer-scroll="1"][data-tab-id="${tabId}"]`);
+        const sc = document.querySelector(`[data-pdfpori-viewer-scroll="1"][data-tab-id="${tabId}"]`);
         if (!sc) return false;
         const p1 = sc.querySelector('[data-page-number="1"] canvas');
         if (p1 && p1.width > 0 && p1.height > 0) {
@@ -487,7 +487,7 @@ if (typeof window !== "undefined") {
       const afterOpenSnap = getSnapshot();
 
       // Scroll benchmark (60 frames of smooth scrolling across viewer)
-      const sc = document.querySelector(`[data-pdfforge-viewer-scroll="1"][data-tab-id="${tabId}"]`);
+      const sc = document.querySelector(`[data-pdfpori-viewer-scroll="1"][data-tab-id="${tabId}"]`);
       resetFrameStats();
       trackingScroll = true;
       ensureFrameLoop();
@@ -556,21 +556,21 @@ if (typeof window !== "undefined") {
       let search2Ms = null;
       if (
         (fname.includes("text_10mb") || fname.includes("pages_1000")) &&
-        window.__pdfforgePerf &&
-        typeof window.__pdfforgePerf.searchInDocumentChunked === "function"
+        window.__pdfporiPerf &&
+        typeof window.__pdfporiPerf.searchInDocumentChunked === "function"
       ) {
-        const tabRec = window.__pdfforgePerf.getTabRuntime
-          ? window.__pdfforgePerf.getTabRuntime(tabId)
+        const tabRec = window.__pdfporiPerf.getTabRuntime
+          ? window.__pdfporiPerf.getTabRuntime(tabId)
           : null;
         if (tabRec && tabRec.pdfDoc) {
           const qStr = fname.includes("pages_1000") ? "SECTION_KEY_0500" : "Performance Report";
           const s0 = nowPerf();
-          await window.__pdfforgePerf.searchInDocumentChunked(tabRec.pdfDoc, qStr, false, {
+          await window.__pdfporiPerf.searchInDocumentChunked(tabRec.pdfDoc, qStr, false, {
             filePath: fp,
           });
           search1Ms = Math.round((nowPerf() - s0) * 10) / 10;
           const s1 = nowPerf();
-          await window.__pdfforgePerf.searchInDocumentChunked(tabRec.pdfDoc, qStr, false, {
+          await window.__pdfporiPerf.searchInDocumentChunked(tabRec.pdfDoc, qStr, false, {
             filePath: fp,
           });
           search2Ms = Math.round((nowPerf() - s1) * 10) / 10;
@@ -651,13 +651,13 @@ if (typeof window !== "undefined") {
     }).catch(() => {});
   }
 
-  if (window.__pdfforgePerfBench) {
+  if (window.__pdfporiPerfBench) {
     setTimeout(() => {
       runAutomatedBench().catch((err) => {
         fetch("/__rust_api__/perf/benchDone", {
           method: "POST",
           body: JSON.stringify({
-            outputPath: window.__pdfforgePerfBench.outputPath,
+            outputPath: window.__pdfporiPerfBench.outputPath,
             report: { error: String(err && err.stack ? err.stack : err) },
           }),
         }).catch(() => {});

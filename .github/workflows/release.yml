@@ -1,4 +1,4 @@
-name: Build & Publish PDFForge Releases
+name: Build & Publish PDFpori Releases
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
             (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1).Matches.Groups[1].Value
           }
           echo "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          Write-Host "Building PDFForge Studio Windows v$v"
+          Write-Host "Building PDFpori Windows v$v"
       - name: Install Rust & MinGW target
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -40,12 +40,12 @@ jobs:
           VER: ${{ steps.ver.outputs.version }}
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          $exe = "target\x86_64-pc-windows-gnu\release\PDFForge-Rust.exe"
-          Copy-Item $exe "dist\PDFForge-Setup-$env:VER-Windows-x64.exe" -Force
-          $portDir = "dist\PDFForge-$env:VER-Windows-x64-Portable"
+          $exe = "target\x86_64-pc-windows-gnu\release\PDFpori-Rust.exe"
+          Copy-Item $exe "dist\PDFpori-Setup-$env:VER-Windows-x64.exe" -Force
+          $portDir = "dist\PDFpori-$env:VER-Windows-x64-Portable"
           New-Item -ItemType Directory -Force $portDir | Out-Null
-          Copy-Item $exe "$portDir\PDFForge.exe" -Force
-          Copy-Item "src-rust\icon.ico" "$portDir\PDFForge.ico" -Force
+          Copy-Item $exe "$portDir\PDFpori.exe" -Force
+          Copy-Item "src-rust\icon.ico" "$portDir\PDFpori.ico" -Force
           Copy-Item "src-rust\WebView2Loader.dll" "$portDir\WebView2Loader.dll" -Force
           if (Test-Path "src-rust\pdfium.dll") {
             Copy-Item "src-rust\pdfium.dll" "$portDir\pdfium.dll" -Force
@@ -85,7 +85,7 @@ jobs:
           WINDOWS_PFX_BASE64: ${{ secrets.WINDOWS_PFX_BASE64 }}
           WINDOWS_PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
         run: |
-          $pfxPath = "$env:RUNNER_TEMP\pdfforge_codesign.pfx"
+          $pfxPath = "$env:RUNNER_TEMP\pdfpori_codesign.pfx"
           [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:WINDOWS_PFX_BASE64))
           $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($pfxPath, $env:WINDOWS_PFX_PASSWORD)
           Get-ChildItem dist -Filter *.exe -Recurse | ForEach-Object {
@@ -98,15 +98,15 @@ jobs:
           VER: ${{ steps.ver.outputs.version }}
         run: |
           Push-Location dist
-          (Get-Item "PDFForge-$env:VER-Windows-x64-Portable\WebView2Loader.dll").LastWriteTime = Get-Date
-          tar -a -c -f "PDFForge-$env:VER-Windows-x64-Portable.zip" "PDFForge-$env:VER-Windows-x64-Portable"
+          (Get-Item "PDFpori-$env:VER-Windows-x64-Portable\WebView2Loader.dll").LastWriteTime = Get-Date
+          tar -a -c -f "PDFpori-$env:VER-Windows-x64-Portable.zip" "PDFpori-$env:VER-Windows-x64-Portable"
           Pop-Location
       - uses: actions/upload-artifact@v4
         with:
           name: windows-artifacts
           path: |
-            dist/PDFForge-Setup-*.exe
-            dist/PDFForge-*-Windows-x64-Portable.zip
+            dist/PDFpori-Setup-*.exe
+            dist/PDFpori-*-Windows-x64-Portable.zip
 
   build-macos:
     runs-on: macos-latest
@@ -121,7 +121,7 @@ jobs:
             VER=$(grep -m1 '^version' Cargo.toml | sed -E 's/version\s*=\s*"([^"]+)"/\1/')
           fi
           echo "version=$VER" >> "$GITHUB_OUTPUT"
-          echo "Building PDFForge Studio macOS v$VER"
+          echo "Building PDFpori macOS v$VER"
       - name: Install Rust (Apple Silicon + Intel Universal Targets)
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -131,9 +131,9 @@ jobs:
           cargo build --release --target aarch64-apple-darwin
           cargo build --release --target x86_64-apple-darwin
           mkdir -p target/universal-release
-          lipo -create -output target/universal-release/PDFForge-Rust \
-            target/aarch64-apple-darwin/release/PDFForge-Rust \
-            target/x86_64-apple-darwin/release/PDFForge-Rust
+          lipo -create -output target/universal-release/PDFpori-Rust \
+            target/aarch64-apple-darwin/release/PDFpori-Rust \
+            target/x86_64-apple-darwin/release/PDFpori-Rust
       - name: Bundle, Sign & Create macOS Installer DMG
         env:
           VER: ${{ steps.ver.outputs.version }}
@@ -146,22 +146,22 @@ jobs:
         run: |
           mkdir -p dist/macos
           cp -R release/macos/* dist/macos/
-          cp target/universal-release/PDFForge-Rust dist/macos/PDFForge.app/Contents/MacOS/PDFForge-bin
-          chmod +x dist/macos/PDFForge.app/Contents/MacOS/PDFForge-bin
-          chmod +x dist/macos/PDFForge.app/Contents/MacOS/PDFForge
-          chmod +x dist/macos/Install-PDFForge-macOS.command
+          cp target/universal-release/PDFpori-Rust dist/macos/PDFpori.app/Contents/MacOS/PDFpori-bin
+          chmod +x dist/macos/PDFpori.app/Contents/MacOS/PDFpori-bin
+          chmod +x dist/macos/PDFpori.app/Contents/MacOS/PDFpori
+          chmod +x dist/macos/Install-PDFpori-macOS.command
 
           # Bundle offline Tesseract language data inside app bundle Resources
           if [ -d "ocr-runtime/tessdata" ]; then
-            mkdir -p dist/macos/PDFForge.app/Contents/Resources/tessdata
-            cp ocr-runtime/tessdata/* dist/macos/PDFForge.app/Contents/Resources/tessdata/
+            mkdir -p dist/macos/PDFpori.app/Contents/Resources/tessdata
+            cp ocr-runtime/tessdata/* dist/macos/PDFpori.app/Contents/Resources/tessdata/
           fi
 
           # Ensure Info.plist carries exact release version
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VER" dist/macos/PDFForge.app/Contents/Info.plist || true
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VER" dist/macos/PDFForge.app/Contents/Info.plist || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VER" dist/macos/PDFpori.app/Contents/Info.plist || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VER" dist/macos/PDFpori.app/Contents/Info.plist || true
 
-          xattr -cr dist/macos/PDFForge.app || true
+          xattr -cr dist/macos/PDFpori.app || true
 
           DMG_STAGE="dist/dmg-stage"
           rm -rf "$DMG_STAGE"
@@ -169,7 +169,7 @@ jobs:
 
           if [ -n "$APPLE_CERT_BASE64" ] && [ -n "$APPLE_SIGNING_IDENTITY" ]; then
             KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
-            KEYCHAIN_PASS="pdfforge-ci-temp"
+            KEYCHAIN_PASS="pdfpori-ci-temp"
             CERT_PATH="$RUNNER_TEMP/apple-dev-id.p12"
             echo "$APPLE_CERT_BASE64" | base64 --decode > "$CERT_PATH"
             security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
@@ -181,40 +181,40 @@ jobs:
 
             codesign --force --deep --options runtime --timestamp \
               --entitlements release/macos/entitlements.plist \
-              --sign "$APPLE_SIGNING_IDENTITY" dist/macos/PDFForge.app
+              --sign "$APPLE_SIGNING_IDENTITY" dist/macos/PDFpori.app
 
-            cp -R dist/macos/PDFForge.app "$DMG_STAGE/"
+            cp -R dist/macos/PDFpori.app "$DMG_STAGE/"
             ln -s /Applications "$DMG_STAGE/Applications"
-            hdiutil create -volname "PDFForge Studio $VER" -srcfolder "$DMG_STAGE" \
-              -ov -format UDZO "dist/PDFForge-${VER}-macOS-Universal.dmg"
-            codesign --force --timestamp --sign "$APPLE_SIGNING_IDENTITY" "dist/PDFForge-${VER}-macOS-Universal.dmg"
+            hdiutil create -volname "PDFpori $VER" -srcfolder "$DMG_STAGE" \
+              -ov -format UDZO "dist/PDFpori-${VER}-macOS-Universal.dmg"
+            codesign --force --timestamp --sign "$APPLE_SIGNING_IDENTITY" "dist/PDFpori-${VER}-macOS-Universal.dmg"
 
             if [ -n "$APPLE_ID" ] && [ -n "$APPLE_TEAM_ID" ] && [ -n "$APPLE_APP_PASSWORD" ]; then
-              xcrun notarytool submit "dist/PDFForge-${VER}-macOS-Universal.dmg" \
+              xcrun notarytool submit "dist/PDFpori-${VER}-macOS-Universal.dmg" \
                 --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
-              xcrun stapler staple "dist/PDFForge-${VER}-macOS-Universal.dmg" || true
+              xcrun stapler staple "dist/PDFpori-${VER}-macOS-Universal.dmg" || true
             fi
           else
             codesign --force --deep --options runtime \
               --entitlements release/macos/entitlements.plist \
-              --sign - dist/macos/PDFForge.app
+              --sign - dist/macos/PDFpori.app
 
-            cp -R dist/macos/PDFForge.app "$DMG_STAGE/"
+            cp -R dist/macos/PDFpori.app "$DMG_STAGE/"
             ln -s /Applications "$DMG_STAGE/Applications"
-            hdiutil create -volname "PDFForge Studio $VER" -srcfolder "$DMG_STAGE" \
-              -ov -format UDZO "dist/PDFForge-${VER}-macOS-Universal.dmg"
+            hdiutil create -volname "PDFpori $VER" -srcfolder "$DMG_STAGE" \
+              -ov -format UDZO "dist/PDFpori-${VER}-macOS-Universal.dmg"
           fi
 
           rm -rf "$DMG_STAGE"
           cd dist
-          zip -r -y "PDFForge-${VER}-macOS-Installer.zip" macos
-          ls -lh "PDFForge-${VER}-macOS-Universal.dmg" "PDFForge-${VER}-macOS-Installer.zip"
+          zip -r -y "PDFpori-${VER}-macOS-Installer.zip" macos
+          ls -lh "PDFpori-${VER}-macOS-Universal.dmg" "PDFpori-${VER}-macOS-Installer.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: macos-artifacts
           path: |
-            dist/PDFForge-*-macOS-Universal.dmg
-            dist/PDFForge-*-macOS-Installer.zip
+            dist/PDFpori-*-macOS-Universal.dmg
+            dist/PDFpori-*-macOS-Installer.zip
 
   publish-release:
     needs: [build-windows, build-macos]
@@ -235,7 +235,7 @@ jobs:
               release-files/windows-artifacts/* release-files/macos-artifacts/*
           else
             gh release create "$TAG" --repo "${{ github.repository }}" \
-              --title "PDFForge Studio $TAG" \
+              --title "PDFpori $TAG" \
               --generate-notes \
               release-files/windows-artifacts/* release-files/macos-artifacts/*
           fi

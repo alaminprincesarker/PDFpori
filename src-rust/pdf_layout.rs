@@ -151,7 +151,7 @@ pub fn locate_pdfium_library_path() -> Option<PathBuf> {
         }
     }
     if let Some(appdata) = std::env::var_os("APPDATA") {
-        candidates.push(PathBuf::from(appdata).join("pdfforge").join(lib_name));
+        candidates.push(PathBuf::from(appdata).join("pdfpori").join(lib_name));
     }
     if let Ok(cwd) = std::env::current_dir() {
         candidates.push(cwd.join(lib_name));
@@ -720,7 +720,7 @@ impl PdfWorkspaceEngine {
     }
 
     /// Ultra-fast BMP/disk-cached page & tile renderer for real-time 60fps viewing.
-    /// Checks RAM LRU -> %LOCALAPPDATA%\PDFForge\cache -> PDFium native file stream -> zero-swizzle 32-bit BMP.
+    /// Checks RAM LRU -> %LOCALAPPDATA%\PDFpori\cache -> PDFium native file stream -> zero-swizzle 32-bit BMP.
     /// Asynchronously persists compressed PNG to disk cache for instant file reopening.
     pub fn render_page_fast_cached(
         &self,
@@ -867,7 +867,7 @@ impl PdfWorkspaceEngine {
         let arc_bmp = Arc::new(bmp_bytes);
         self.render_cache.insert(cache_key, arc_bmp.clone());
 
-        // Persist compressed PNG to %LOCALAPPDATA%\PDFForge\cache in background (bounded concurrency so
+        // Persist compressed PNG to %LOCALAPPDATA%\PDFpori\cache in background (bounded concurrency so
         // fast scrolling across huge PDFs never spawns unbounded PNG encoding threads / RAM spikes).
         if let Some(fh) = file_hash {
             if BG_PNG_ENCODE_THREADS.fetch_add(1, Ordering::AcqRel) < MAX_BG_PNG_ENCODE_THREADS {

@@ -8,20 +8,20 @@
 /release/*.dll
 /release/*.ico
 /release/*.zip
-/release/PDFForge-1.1.3-Windows-x64-Portable/
-/release/PDFForge-1.2.5-Windows-x64-Portable/
-/release/PDFForge-1.3.0-Windows-x64-Portable/
-/release/PDFForge-1.3.1-Windows-x64-Portable/
-/release/PDFForge-1.3.2-Windows-x64-Portable/
-/release/PDFForge-1.3.3-Windows-x64-Portable/
-/release/PDFForge-1.4.0-Windows-x64-Portable/
+/release/PDFpori-1.1.3-Windows-x64-Portable/
+/release/PDFpori-1.2.5-Windows-x64-Portable/
+/release/PDFpori-1.3.0-Windows-x64-Portable/
+/release/PDFpori-1.3.1-Windows-x64-Portable/
+/release/PDFpori-1.3.2-Windows-x64-Portable/
+/release/PDFpori-1.3.3-Windows-x64-Portable/
+/release/PDFpori-1.4.0-Windows-x64-Portable/
 /release/tesseract/
 /release/tessdata/
-/release/macos/*.app/Contents/MacOS/PDFForge-bin
-!/release/PDFForge-Setup-1.4.0-Windows-x64.exe
-!/release/PDFForge-1.4.0-Windows-x64-Portable.zip
-!/release/PDFForge-1.4.0-macOS-Installer.zip
-!/release/PDFForge-1.4.0-macOS-Universal.dmg
+/release/macos/*.app/Contents/MacOS/PDFpori-bin
+!/release/PDFpori-Setup-1.4.0-Windows-x64.exe
+!/release/PDFpori-1.4.0-Windows-x64-Portable.zip
+!/release/PDFpori-1.4.0-macOS-Installer.zip
+!/release/PDFpori-1.4.0-macOS-Universal.dmg
 
 # OS, Editor & Temporary files
 *.log

@@ -18,7 +18,7 @@ pub fn get_cache_root() -> PathBuf {
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("APPDATA").map(PathBuf::from))
         .unwrap_or_else(std::env::temp_dir);
-    let root = base.join("PDFForge").join("cache");
+    let root = base.join("PDFpori").join("cache");
     let _ = fs::create_dir_all(root.join("renders"));
     let _ = fs::create_dir_all(root.join("thumbs"));
     let _ = fs::create_dir_all(root.join("search_index"));
@@ -329,7 +329,7 @@ pub fn search_file_indexed(
         }
     };
 
-    // 2. Check compressed disk index in %LOCALAPPDATA%\PDFForge\cache\search_index\
+    // 2. Check compressed disk index in %LOCALAPPDATA%\PDFpori\cache\search_index\
     let index_arc = match index_arc {
         Some(arc) => arc,
         None => {

@@ -1934,7 +1934,7 @@ pub fn set_doc_properties(
         if !props.creator.trim().is_empty() {
             idict.set("Creator", string_to_pdf_text_object(&props.creator));
         }
-        idict.set("Producer", string_to_pdf_text_object("PDFForge Studio Native Rust"));
+        idict.set("Producer", string_to_pdf_text_object("PDFpori Native Rust"));
     }
 
     // Write matching XMP Metadata stream to Catalog
@@ -1955,7 +1955,7 @@ pub fn set_doc_properties(
              <dc:creator><rdf:Seq><rdf:li>{author}</rdf:li></rdf:Seq></dc:creator>\n\
              <dc:description><rdf:Alt><rdf:li xml:lang=\"x-default\">{subject}</rdf:li></rdf:Alt></dc:description>\n\
              <pdf:Keywords>{keywords}</pdf:Keywords>\n\
-             <pdf:Producer>PDFForge Studio Native Rust</pdf:Producer>\n\
+             <pdf:Producer>PDFpori Native Rust</pdf:Producer>\n\
            </rdf:Description>\n\
          </rdf:RDF>\n\
          </x:xmpmeta>\n\
@@ -2499,7 +2499,7 @@ pub fn save_pdf_verified(
         let _ = fs::create_dir_all(parent);
     }
     let tmp_name = format!(
-        "{}.pdfforge_tmp.{}",
+        "{}.pdfpori_tmp.{}",
         target.file_name().and_then(|n| n.to_str()).unwrap_or("out.pdf"),
         std::process::id()
     );

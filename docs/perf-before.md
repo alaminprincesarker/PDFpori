@@ -1,7 +1,7 @@
-# PDFForge Studio — Step 0 Baseline Performance Report (Before Optimization)
+# PDFpori — Step 0 Baseline Performance Report (Before Optimization)
 
 **Date:** 2026-11-24  
-**Build:** `PDFForge-Rust.exe` v1.2.5 (`cargo build --release`, `opt-level = 3`, `lto = "thin"`)  
+**Build:** `PDFpori-Rust.exe` v1.2.5 (`cargo build --release`, `opt-level = 3`, `lto = "thin"`)  
 **Test Machine:** AMD Ryzen 5 7535HS (6C / 12T), 5.7 GB usable RAM (6,111 MB total), AMD Radeon Integrated Graphics (2 GB), Windows 11, 150% DPI scaling (`dpr = 1.5`, viewport `1280×752`).  
 **Note on Adobe Acrobat:** Adobe Acrobat is not installed on this test machine (only Microsoft Edge and Google Chrome are present).
 
@@ -21,7 +21,7 @@
 
 ## 2. Benchmark Results Across 5 Test PDFs (Before)
 
-All 5 fixtures were generated deterministically in `%TEMP%\pdfforge_perf_suite\` and exercised end-to-end inside the live `PDFForge-Rust.exe` WebView2 application via `--perf-bench`:
+All 5 fixtures were generated deterministically in `%TEMP%\pdfpori_perf_suite\` and exercised end-to-end inside the live `PDFpori-Rust.exe` WebView2 application via `--perf-bench`:
 
 | Test PDF | Size / Pages | Renderer | Open -> 1st Page | Open -> Visible Sharp | Scroll FPS | Long Frames (>16ms / >50ms) | Max Frame | Zoom (Visual / Sharp) | Search (1st / 2nd) | DOM Nodes | Live Canvases | Mem (JS Heap / Rust RSS) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |

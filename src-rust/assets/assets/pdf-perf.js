@@ -1,4 +1,4 @@
-// PDFForge Studio — Streaming, Virtualization, LRU Caching, Worker Pool & Memory Monitor
+// PDFpori — Streaming, Virtualization, LRU Caching, Worker Pool & Memory Monitor
 
 const MB = 1024 * 1024;
 const MAX_CANVAS_PIXELS = 16_000_000;
@@ -23,6 +23,7 @@ const state = {
   liveCanvases: new Set(),
   renderQueue: [],
   activeRenders: 0,
+  activePrefetchRenders: 0,
   memoryPressure: false,
   bufferRadius: 2,
   pressureListeners: new Set(),
@@ -30,6 +31,9 @@ const state = {
   fileMeta: new Map(), // filePath -> { fileHash, numPages, page1Width, page1Height, isLinearized, preferPdfium, pdfiumAvailable }
   enginePerf: new Map(), // tabId -> { pdfjsAvg, pdfiumAvg, preferPdfium }
   lastScrollAt: 0,
+  scrollByTab: new Map(), // tabId -> { dir: 1|-1, lastTop: number, lastAt: number, velocity: number, currentPage: number, totalPages: number }
+  activeZoomByTab: new Map(), // tabId -> exact renderZoom used by o6
+  prefetchInFlight: new Map(), // tabId -> { gen: number, cancels: Set<Function> }
   pdfiumAvailable: true,
   workerReadyPromise: null,
   workerBlobUrl: null,
@@ -56,15 +60,15 @@ export function disablePdfium() {
   });
 }
 
-// On macOS WKWebView (pdfforge://localhost/), origin is opaque ("null"), so PDF.js's
-// cross-origin wrapper tries `await import("pdfforge://...")` inside a blob: worker which
+// On macOS WKWebView (pdfpori://localhost/), origin is opaque ("null"), so PDF.js's
+// cross-origin wrapper tries `await import("pdfpori://...")` inside a blob: worker which
 // WebKit blocks. Pre-inline the worker source into a self-contained Blob URL (or fall back
 // cleanly to main-thread pdfjsWorker if WebKit rejects module blob workers).
 export function ensureWorkerReady() {
   if (state.workerReadyPromise) return state.workerReadyPromise;
   state.workerReadyPromise = (async () => {
     if (!isCustomProtocol()) return;
-    const pdfjs = window.__pdfforgePdfjs;
+    const pdfjs = window.__pdfporiPdfjs;
     const workerUrl = new URL("./assets/pdf.worker.min-D6GDQ74a.mjs", window.location.href).href;
     try {
       const res = await fetch(workerUrl);
@@ -107,6 +111,285 @@ export function isRecentlyScrolling(windowMs = 240) {
   return Date.now() - state.lastScrollAt < windowMs;
 }
 
+export function getScrollDirection(tabId) {
+  const s = tabId ? state.scrollByTab.get(tabId) : null;
+  return s ? s.dir : 1;
+}
+
+export function setActiveRenderZoom(tabId, z) {
+  if (tabId && Number.isFinite(z) && z > 5) {
+    state.activeZoomByTab.set(tabId, z);
+  }
+}
+
+export function getActiveRenderZoom(tabId) {
+  return (tabId && state.activeZoomByTab.get(tabId)) || null;
+}
+
+export function updateScrollState(tabId, scrollTop, currentPage = 1, totalPages = 1) {
+  if (!tabId) return 1;
+  const now = performance.now ? performance.now() : Date.now();
+  const prev = state.scrollByTab.get(tabId) || {
+    dir: 1,
+    lastTop: scrollTop,
+    lastAt: now,
+    velocity: 0,
+    currentPage: Math.max(1, currentPage || 1),
+    totalPages: Math.max(1, totalPages || 1),
+  };
+  const dy = scrollTop - prev.lastTop;
+  const dt = Math.max(8, now - prev.lastAt);
+  let nextDir = prev.dir;
+  if (dy > 2) nextDir = 1;
+  else if (dy < -2) nextDir = -1;
+
+  const instVel = Math.abs(dy) / (dt / 1000);
+  const velocity = prev.velocity * 0.55 + instVel * 0.45;
+  const dirFlipped = nextDir !== prev.dir;
+
+  state.scrollByTab.set(tabId, {
+    dir: nextDir,
+    lastTop: scrollTop,
+    lastAt: now,
+    velocity,
+    currentPage: Math.max(1, currentPage || prev.currentPage),
+    totalPages: Math.max(1, totalPages || prev.totalPages),
+  });
+  state.lastScrollAt = Date.now();
+
+  // Immediately re-prioritize queued renders & drop stale opposite-direction or distant prefetches
+  if (dirFlipped || Math.abs((currentPage || 1) - prev.currentPage) >= 1) {
+    const curPg = Math.max(1, currentPage || prev.currentPage);
+    for (const item of state.renderQueue) {
+      if (item.tabId !== tabId || item.cancelled) continue;
+      if (item.isPrefetch && ((item.page - curPg) * nextDir < 0 || Math.abs(item.page - curPg) > 7)) {
+        item.cancelled = true;
+        if (typeof item.onCancel === "function") {
+          try { item.onCancel(); } catch {}
+        }
+        continue;
+      }
+      if (!item.isVisible) {
+        item.priority = computePagePriority(tabId, item.page, curPg, false, !!item.isPrefetch);
+      }
+    }
+    state.renderQueue = state.renderQueue.filter((it) => !it.cancelled);
+    if (dirFlipped) cancelDirectionalPrefetch(tabId);
+  }
+  return nextDir;
+}
+
+export function getDirectionalWindow(tabId, firstVis, lastVis, totalPages) {
+  const tot = Math.max(1, totalPages || 1);
+  const f = Math.max(1, Math.min(tot, firstVis || 1));
+  const l = Math.max(f, Math.min(tot, lastVis || f));
+  const sc = tabId ? state.scrollByTab.get(tabId) : null;
+  const dir = sc ? sc.dir : 1;
+  const fast = sc ? sc.velocity > 1600 : false;
+  const lowMem = state.config.reduceMemoryUsage || state.memoryPressure;
+  const ahead = lowMem ? 2 : fast ? 4 : 3;
+  const behind = 1;
+  if (dir < 0) {
+    // Scrolling UP: prioritize & load ahead bottom-to-top
+    return { s: Math.max(1, f - ahead), e: Math.min(tot, l + behind), dir: -1 };
+  }
+  // Scrolling DOWN: prioritize & load ahead top-to-bottom
+  return { s: Math.max(1, f - behind), e: Math.min(tot, l + ahead), dir: 1 };
+}
+
+export function computePagePriority(tabId, page, currentPage, isVisible = false, isPrefetch = false) {
+  const sc = tabId ? state.scrollByTab.get(tabId) : null;
+  const dir = sc ? sc.dir : 1;
+  const cur = Math.max(1, currentPage || (sc && sc.currentPage) || 1);
+  const tot = Math.max(1, (sc && sc.totalPages) || Math.max(page, cur));
+  const delta = page - cur;
+  if (isVisible) {
+    // Strictly monotonic visible order: top-to-bottom on scroll down, bottom-to-top on scroll up
+    const norm = dir >= 0 ? page / tot : (tot - page) / tot;
+    return 0.001 + Math.max(0, Math.min(0.49, norm * 0.4));
+  }
+  const dist = Math.abs(delta);
+  const isAhead = delta * dir > 0;
+  const base = isPrefetch ? 10 : 1;
+  if (isAhead) return base + dist;
+  return base + 20 + dist;
+}
+
+export function cancelDirectionalPrefetch(tabId) {
+  const pf = state.prefetchInFlight.get(tabId);
+  if (pf) {
+    pf.gen++;
+    pf.cancels.forEach((fn) => {
+      try { fn(); } catch {}
+    });
+    pf.cancels.clear();
+  }
+}
+
+/**
+ * Silently pre-renders upcoming pages in the active scroll direction into RAM bitmapCache
+ * (never loads the whole document — strictly a bounded 4-page directional lookahead).
+ */
+export function scheduleDirectionalPrefetch({
+  tabId,
+  doc,
+  filePath = "",
+  docRev = 1,
+  currentPage = 1,
+  totalPages = 1,
+  zoom = 100,
+  rotation = 0,
+  heavyMode = false,
+}) {
+  if (!tabId || !doc || state.config.reduceMemoryUsage || state.memoryPressure) return;
+  if (tabId !== state.activeTabId) return;
+  const tot = Math.max(1, totalPages || doc.numPages || 1);
+  if (tot <= 1) return;
+
+  const sc = state.scrollByTab.get(tabId);
+  const dir = sc ? sc.dir : 1;
+  let pf = state.prefetchInFlight.get(tabId);
+  if (!pf) {
+    pf = { gen: 0, cancels: new Set(), timer: null };
+    state.prefetchInFlight.set(tabId, pf);
+  }
+  if (pf.timer) clearTimeout(pf.timer);
+
+  const runPrefetchBatch = () => {
+    pf.timer = null;
+    if (tabId !== state.activeTabId || state.memoryPressure || state.config.reduceMemoryUsage) return;
+    // Cancel stale queued prefetch jobs from older page positions
+    cancelQueuedRenders(tabId, (it) => !!it.isPrefetch);
+    const myGen = ++pf.gen;
+    const lookahead = 4;
+    const targets = [];
+    for (let step = 1; step <= lookahead; step++) {
+      const pg = currentPage + dir * step;
+      if (pg >= 1 && pg <= tot) targets.push({ pg, step });
+    }
+    const usePdfiumNow = !!(
+      filePath &&
+      window.electronAPI &&
+      (heavyMode || shouldUsePdfium(tabId, filePath, false)) &&
+      typeof window.electronAPI.renderRustPageBlob === "function"
+    );
+    const isWebKit =
+      typeof navigator !== "undefined" &&
+      /AppleWebKit/i.test(navigator.userAgent || "") &&
+      !/Chrome|Chromium|Edg/i.test(navigator.userAgent || "");
+
+    const effZoom = getActiveRenderZoom(tabId) || zoom || 100;
+    for (const { pg, step } of targets) {
+      const cacheKey = `${tabId}:r${docRev}:p${pg}:z${effZoom}:rot${rotation}`;
+      if (state.bitmapCache.has(cacheKey)) continue;
+      if (state.bitmapBytes > budgetBytes() * 0.78) break;
+
+      let cancelled = false;
+      let pdfTask = null;
+      const cancelSelf = enqueueRender({
+        tabId,
+        page: pg,
+        isPrefetch: true,
+        isVisible: false,
+        priority: computePagePriority(tabId, pg, currentPage, false, true) + step * 0.1,
+        onCancel: () => {
+          cancelled = true;
+          try { pdfTask && pdfTask.cancel && pdfTask.cancel(); } catch {}
+        },
+        run: async () => {
+          if (cancelled || pf.gen !== myGen || tabId !== state.activeTabId) return;
+          if (state.bitmapCache.has(cacheKey)) return;
+          try {
+            const pageObj = await doc.getPage(pg);
+            if (cancelled || pf.gen !== myGen) {
+              try { pageObj.cleanup && pageObj.cleanup(); } catch {}
+              return;
+            }
+            const rot = ((pageObj.rotate || 0) + (rotation || 0)) % 360;
+            const vp1 = pageObj.getViewport({ scale: 1, rotation: rot });
+            const bw = Math.max(1, vp1.width || 612);
+            const bh = Math.max(1, vp1.height || 792);
+            const bd = computeRenderBudgetScale(bw, bh, effZoom / 100);
+            const vp = pageObj.getViewport({ scale: bd.pixelScale, rotation: rot });
+            const w = Math.max(1, Math.floor(vp.width));
+            const h = Math.max(1, Math.floor(vp.height));
+
+            // 1) Try persistent Rust disk cache first (nearly zero CPU!)
+            if (filePath) {
+              const dbmp = await getDiskCachedBitmap(filePath, docRev, pg, w, rotation, false);
+              if (cancelled || pf.gen !== myGen) {
+                dbmp && dbmp.close && dbmp.close();
+                try { pageObj.cleanup && pageObj.cleanup(); } catch {}
+                return;
+              }
+              if (dbmp && dbmp.width > 0 && dbmp.height > 0) {
+                putCachedBitmap(cacheKey, tabId, pg, dbmp, w, h);
+                try { pageObj.cleanup && pageObj.cleanup(); } catch {}
+                return;
+              }
+            }
+
+            // 2) Render via Rust PDFium or offscreen PDF.js directly into ImageBitmap cache
+            if (usePdfiumNow) {
+              const blob = await window.electronAPI.renderRustPageBlob({
+                filePath,
+                page: pg,
+                width: w,
+                height: h,
+                rotation,
+                highQuality: state.config.renderQuality === "high",
+              });
+              if (cancelled || pf.gen !== myGen || !blob || blob.size < 24) {
+                try { pageObj.cleanup && pageObj.cleanup(); } catch {}
+                return;
+              }
+              const bmp = await createImageBitmap(blob);
+              if (cancelled || pf.gen !== myGen) {
+                bmp && bmp.close && bmp.close();
+              } else if (bmp && bmp.width > 0) {
+                putCachedBitmap(cacheKey, tabId, pg, bmp, w, h);
+              }
+              try { pageObj.cleanup && pageObj.cleanup(); } catch {}
+              return;
+            }
+
+            const off =
+              !isWebKit && typeof OffscreenCanvas !== "undefined"
+                ? new OffscreenCanvas(w, h)
+                : Object.assign(document.createElement("canvas"), { width: w, height: h });
+            const ctx = off.getContext("2d", { alpha: false });
+            if (!ctx) {
+              try { pageObj.cleanup && pageObj.cleanup(); } catch {}
+              return;
+            }
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, w, h);
+            pdfTask = pageObj.render({ canvasContext: ctx, viewport: vp, intent: "display" });
+            await pdfTask.promise;
+            if (!cancelled && pf.gen === myGen && typeof createImageBitmap === "function") {
+              const bmp = await createImageBitmap(off);
+              if (cancelled || pf.gen !== myGen) {
+                bmp && bmp.close && bmp.close();
+              } else if (bmp && bmp.width > 0) {
+                putCachedBitmap(cacheKey, tabId, pg, bmp, w, h);
+                if (filePath) putDiskCachedBitmap(filePath, docRev, pg, bmp, w, rotation, false);
+              }
+            }
+            off.width = 0;
+            off.height = 0;
+            try { pageObj.cleanup && pageObj.cleanup(); } catch {}
+          } catch {}
+        },
+      });
+      pf.cancels.add(cancelSelf);
+    }
+  };
+
+  // Debounce prefetch slightly (110ms) so fast scroll frames stay locked at 60 FPS,
+  // then continuously pre-render upcoming pages in the active scroll direction.
+  pf.timer = setTimeout(runPrefetchBatch, 110);
+}
+
 function notifyPressure() {
   const detail = {
     high: state.memoryPressure,
@@ -119,7 +402,7 @@ function notifyPressure() {
     } catch {}
   });
   try {
-    window.dispatchEvent(new CustomEvent("pdfforge-memory-pressure", { detail }));
+    window.dispatchEvent(new CustomEvent("pdfpori-memory-pressure", { detail }));
   } catch {}
 }
 
@@ -157,15 +440,15 @@ export function getConfig() {
 // --- Shared PDF.js Worker Pool (2..4 workers by CPU cores) ---
 export function getSharedWorker() {
   if (state.useFakeWorker) return undefined;
-  const pdfjs = window.__pdfforgePdfjs;
+  const pdfjs = window.__pdfporiPdfjs;
   if (!pdfjs || typeof pdfjs.PDFWorker !== "function") return undefined;
   if (isCustomProtocol() && !state.workerBlobUrl) return undefined;
   state.workers = state.workers.filter((w) => w && !w.destroyed);
   const cores = typeof navigator !== "undefined" ? navigator.hardwareConcurrency || 4 : 4;
-  const targetCount = cores >= 4 ? 2 : 1;
+  const targetCount = cores >= 6 ? 3 : cores >= 4 ? 2 : 1;
   if (state.workers.length < targetCount) {
     try {
-      const w = new pdfjs.PDFWorker({ name: `pdfforge-pool-${state.workers.length + 1}` });
+      const w = new pdfjs.PDFWorker({ name: `pdfpori-pool-${state.workers.length + 1}` });
       state.workers.push(w);
       return w;
     } catch {
@@ -177,7 +460,7 @@ export function getSharedWorker() {
   return state.workers[idx];
 }
 
-// --- HTTP Range PDFDataRangeTransport using custom protocol pdfforge://localhost/file/<id> ---
+// --- HTTP Range PDFDataRangeTransport using custom protocol pdfpori://localhost/file/<id> ---
 export async function createStreamingSource(filePath, optsOrCb) {
   const onProgress = typeof optsOrCb === "function" ? optsOrCb : optsOrCb && optsOrCb.onProgress;
   const signal = typeof optsOrCb === "object" && optsOrCb ? optsOrCb.signal : null;
@@ -242,7 +525,7 @@ export async function createStreamingSource(filePath, optsOrCb) {
   } finally {
     if (signal) signal.removeEventListener("abort", onAbortHead);
   }
-  const pdfjs = window.__pdfforgePdfjs;
+  const pdfjs = window.__pdfporiPdfjs;
   if (!pdfjs || typeof pdfjs.PDFDataRangeTransport !== "function") {
     return { fallbackUrl: url, reg };
   }
@@ -391,6 +674,8 @@ export function putDiskCachedBitmap(filePath, rev, page, canvasOrBmp, widthPx, r
   }
   const meta = state.fileMeta.get(filePath);
   if (!meta || !meta.fileHash) return;
+  // Never steal main-thread CPU for PNG encoding while actively scrolling
+  if (isRecentlyScrolling(350)) return;
   const zoomBucket = Math.round((Math.max(16, widthPx) + 8) / 16) * 16;
   const sendBlob = (blob) => {
     if (!blob || blob.size < 24) return;
@@ -492,7 +777,7 @@ export function putCachedBitmap(key, tabId, page, bitmap, width, height) {
 }
 
 function evictBitmapsToLimit(limit) {
-  // Evict inactive tabs first, then LRU overall
+  // Evict inactive tabs first, then pages furthest BEHIND the active scroll direction
   if (state.bitmapBytes <= limit) return;
   for (const [k, item] of state.bitmapCache.entries()) {
     if (state.bitmapBytes <= limit) break;
@@ -504,16 +789,26 @@ function evictBitmapsToLimit(limit) {
       } catch {}
     }
   }
-  while (state.bitmapBytes > limit && state.bitmapCache.size > 0) {
-    const firstKey = state.bitmapCache.keys().next().value;
-    const item = state.bitmapCache.get(firstKey);
-    state.bitmapCache.delete(firstKey);
-    if (item) {
-      state.bitmapBytes = Math.max(0, state.bitmapBytes - item.bytes);
-      try {
-        item.bitmap && item.bitmap.close && item.bitmap.close();
-      } catch {}
-    }
+  if (state.bitmapBytes <= limit) return;
+  const sc = state.scrollByTab.get(state.activeTabId);
+  const curPg = sc ? sc.currentPage : 1;
+  const dir = sc ? sc.dir : 1;
+  // Score entries: higher score = safer to evict (far behind current scroll direction first)
+  const ranked = Array.from(state.bitmapCache.entries()).map(([k, item], idx) => {
+    const delta = item.page - curPg;
+    const isAhead = delta * dir > 0 && Math.abs(delta) <= 8;
+    const isNear = Math.abs(delta) <= 2;
+    const score = isNear ? -10000 : isAhead ? -5000 + Math.abs(delta) : Math.abs(delta) * 10 - idx * 0.01;
+    return { k, item, score };
+  });
+  ranked.sort((a, b) => b.score - a.score);
+  for (const { k, item } of ranked) {
+    if (state.bitmapBytes <= limit) break;
+    state.bitmapCache.delete(k);
+    state.bitmapBytes = Math.max(0, state.bitmapBytes - item.bytes);
+    try {
+      item.bitmap && item.bitmap.close && item.bitmap.close();
+    } catch {}
   }
 }
 
@@ -614,31 +909,61 @@ export function computeRenderBudgetScale(baseW, baseH, desiredZoomScale) {
 }
 
 // --- Priority Render Queue ---
+let scrollSettlePumpTimer = null;
 function pumpQueue() {
-  const maxConc = state.config.reduceMemoryUsage ? 1 : 2;
+  const cores = typeof navigator !== "undefined" ? navigator.hardwareConcurrency || 4 : 4;
+  const scrollingNow = isRecentlyScrolling(140);
+  const lowMem = state.config.reduceMemoryUsage || state.memoryPressure;
+  const maxConc = lowMem ? 1 : scrollingNow ? 2 : Math.min(3, Math.max(2, Math.floor(cores / 2)));
+  const maxPrefetchConc = scrollingNow ? 0 : maxConc >= 2 ? maxConc - 1 : 1;
   while (state.activeRenders < maxConc && state.renderQueue.length > 0) {
     state.renderQueue.sort((a, b) => a.priority - b.priority || a.seq - b.seq);
-    const job = state.renderQueue.shift();
+    // Pick highest-priority runnable job; reserve slots for visible/on-screen renders during scroll
+    let pickIdx = -1;
+    for (let i = 0; i < state.renderQueue.length; i++) {
+      const cand = state.renderQueue[i];
+      if (!cand || cand.cancelled) {
+        pickIdx = i;
+        break;
+      }
+      if (cand.isPrefetch && state.activePrefetchRenders >= maxPrefetchConc) continue;
+      pickIdx = i;
+      break;
+    }
+    if (pickIdx < 0) {
+      if (scrollingNow && !scrollSettlePumpTimer) {
+        scrollSettlePumpTimer = setTimeout(() => {
+          scrollSettlePumpTimer = null;
+          pumpQueue();
+        }, 160);
+      }
+      break;
+    }
+    const job = state.renderQueue.splice(pickIdx, 1)[0];
     if (!job || job.cancelled) continue;
     state.activeRenders++;
+    if (job.isPrefetch) state.activePrefetchRenders++;
     Promise.resolve()
       .then(() => job.run())
       .catch(() => {})
       .finally(() => {
         state.activeRenders = Math.max(0, state.activeRenders - 1);
+        if (job.isPrefetch) state.activePrefetchRenders = Math.max(0, state.activePrefetchRenders - 1);
         pumpQueue();
       });
   }
 }
 
 let queueSeq = 1;
-export function enqueueRender({ tabId, page, priority = 1, run, onCancel }) {
+export function enqueueRender({ tabId, page, priority = 1, isVisible = false, isPrefetch = false, run, onCancel }) {
   const entry = {
     id: queueSeq++,
     seq: queueSeq,
     tabId,
     page,
     priority,
+    isVisible: !!isVisible,
+    isPrefetch: !!isPrefetch,
     run,
     onCancel,
     cancelled: false,
@@ -713,10 +1038,16 @@ export function bindTabRuntime(tabId, { loadingTask, pdfDoc, transport, worker, 
 }
 
 export async function releaseTabRuntime(tabId, isClose = false, keepPage = null) {
+  cancelDirectionalPrefetch(tabId);
   cancelQueuedRenders(tabId);
   evictTabBitmaps(tabId, isClose ? null : keepPage);
   clearThumbsForTab(tabId);
-  if (isClose) state.enginePerf.delete(tabId);
+  if (isClose) {
+    state.enginePerf.delete(tabId);
+    state.scrollByTab.delete(tabId);
+    state.activeZoomByTab.delete(tabId);
+    state.prefetchInFlight.delete(tabId);
+  }
   const rec = state.tabRecords.get(tabId);
   if (!rec) return;
   const docWorker = rec.worker || (rec.loadingTask && rec.loadingTask._worker) || null;
@@ -826,7 +1157,7 @@ export function enforceMemoryBudget() {
   const high =
     state.config.reduceMemoryUsage ||
     state.bitmapBytes > limit * 0.88 ||
-    state.liveCanvases.size > 14 ||
+    state.liveCanvases.size > 22 ||
     (jsUsed > 0 && jsUsed > limit * 1.4);
 
   if (high) {
@@ -1071,6 +1402,14 @@ const PerfAPI = {
   putDiskCachedBitmap,
   markScrollingNow,
   isRecentlyScrolling,
+  getScrollDirection,
+  setActiveRenderZoom,
+  getActiveRenderZoom,
+  updateScrollState,
+  getDirectionalWindow,
+  computePagePriority,
+  cancelDirectionalPrefetch,
+  scheduleDirectionalPrefetch,
   getCachedBitmap,
   getAnyPageBitmap,
   putCachedBitmap,
@@ -1096,7 +1435,7 @@ const PerfAPI = {
 };
 
 if (typeof window !== "undefined") {
-  window.__pdfforgePerf = PerfAPI;
+  window.__pdfporiPerf = PerfAPI;
 }
 
 export default PerfAPI;

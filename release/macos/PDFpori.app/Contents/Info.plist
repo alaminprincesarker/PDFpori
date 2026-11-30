@@ -5,17 +5,17 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-    <string>PDFForge</string>
+    <string>PDFpori</string>
     <key>CFBundleExecutable</key>
-    <string>PDFForge</string>
+    <string>PDFpori</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon.icns</string>
     <key>CFBundleIdentifier</key>
-    <string>com.alamin.pdfforge.studio</string>
+    <string>com.alamin.pdfpori</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>PDFForge Studio</string>
+    <string>PDFpori</string>
     <key>NSHumanReadableCopyright</key>
     <string>Copyright (c) 2026 Md. Alamin (alaminprincesarker@gmail.com)</string>
     <key>CFBundlePackageType</key>
@@ -45,7 +45,7 @@
                 <string>application/pdf</string>
             </array>
             <key>CFBundleTypeName</key>
-            <string>PDFForge PDF Document</string>
+            <string>PDFpori PDF Document</string>
             <key>CFBundleTypeOSTypes</key>
             <array>
                 <string>PDF </string>
