@@ -1,0 +1,12 @@
+{
+  "version": "1.4.0",
+  "tag": "v1.4.0",
+  "name": "PDFpori v1.4.0 (Native Rust Edition)",
+  "publisher": "Md. Alamin",
+  "contact": "alaminprincesarker@gmail.com",
+  "repository": "https://github.com/alaminprincesarker/PDFpori",
+  "downloadUrl": "https://github.com/alaminprincesarker/PDFpori/raw/main/release/PDFpori-Setup-1.4.0-Windows-x64.exe",
+  "macDmgUrl": "https://github.com/alaminprincesarker/PDFpori/releases/download/v1.4.0/PDFpori-1.4.0-macOS-Universal.dmg",
+  "releasePageUrl": "https://github.com/alaminprincesarker/PDFpori/releases",
+  "notes": "PDFpori v1.4.0: Full rebrand to PDFpori, redesigned offline UI (Follow Windows / Light / Dark / High Contrast themes, compact mode, command palette, Bangla & English support), directional top-to-bottom & bottom-to-top progressive page streaming at 60 FPS with zero blank screens, and large-PDF crash fixes."
+}
