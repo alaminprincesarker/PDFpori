@@ -13,6 +13,16 @@ PDFpori is a 100% offline native Rust desktop PDF reader, editor, and English/Ba
 | **macOS 11+ (ARM64 / Intel)** | macOS App Bundle & Installer | [Download `PDFpori-1.4.0-macOS-Installer.zip`](https://github.com/alaminprincesarker/PDFpori/raw/main/release/PDFpori-1.4.0-macOS-Installer.zip) |
 | **Windows Publisher Cert** | Public Certificate (`.cer`) | [Download `Md-Alamin-PDFpori-Publisher.cer`](https://github.com/alaminprincesarker/PDFpori/raw/main/release/Md-Alamin-PDFpori-Publisher.cer) |
 
+## Software UI & Features
+
+| Dark Mode Document Viewer | Light Mode Document Viewer |
+| :---: | :---: |
+| ![PDFpori Dark Mode Viewer](docs/screenshots/pdfpori-viewer-dark.png) | ![PDFpori Light Mode Viewer](docs/screenshots/pdfpori-viewer-light.jpg) |
+
+| All-in-One Offline Tools Workspace | Home Screen & 3-Step Offline Guide |
+| :---: | :---: |
+| ![PDFpori Tools Workspace](docs/screenshots/pdfpori-tools-workspace.jpg) | ![PDFpori Home & Welcome Tour](docs/screenshots/pdfpori-home-welcome.png) |
+
 ## Documentation & Requirement Tracking
 - [Master Requirements & Change Tracker](REQUIREMENTS.md) — Functional requirements checklist and fast "Where to Edit What" index
 - [Architecture & Section Map](docs/ARCHITECTURE_AND_SECTIONS.md) — Rust backend modules, IPC routes, CSS blocks, and UI bundle symbol index
