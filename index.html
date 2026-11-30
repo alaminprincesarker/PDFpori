@@ -865,6 +865,35 @@
       gap: 12px;
     }
 
+    .visitor-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .visitor-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 3px var(--green-soft);
+      flex-shrink: 0;
+    }
+
+    .visitor-count {
+      color: var(--text);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
     .toast {
       position: fixed;
       right: 20px;
@@ -1349,6 +1378,11 @@ cargo build --release</pre>
   <footer>
     <div class="container footer-flex">
       <div>&copy; 2026 <strong>Md. Alamin</strong> (PDFpori) &bull; Free &amp; Open Source Software (MIT)</div>
+      <div class="visitor-badge" aria-label="Site visitors counter" title="Site visits saved incrementally in your browser">
+        <span class="visitor-dot" aria-hidden="true"></span>
+        <span>Site Visitors:</span>
+        <span id="site-visitor-count" class="visitor-count">50+</span>
+      </div>
       <div style="display:flex;gap:16px;flex-wrap:wrap;">
         <a href="mailto:alaminprincesarker@gmail.com">alaminprincesarker@gmail.com</a>
         <a id="footer-github" href="https://github.com/alaminprincesarker/PDFpori" target="_blank" rel="noopener">GitHub</a>
@@ -1505,6 +1539,29 @@ cargo build --release</pre>
       toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
     }
 
+    function initSiteVisitorCounter() {
+      const STORAGE_KEY = "pdfpori_site_visitors";
+      const BASE_COUNT = 50;
+      let count = BASE_COUNT;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw === null) {
+          count = BASE_COUNT;
+        } else {
+          const parsed = parseInt(raw, 10);
+          count = Number.isFinite(parsed) && parsed >= BASE_COUNT ? parsed + 1 : BASE_COUNT + 1;
+        }
+        localStorage.setItem(STORAGE_KEY, String(count));
+      } catch (e) {
+        count = BASE_COUNT;
+      }
+      const el = document.getElementById("site-visitor-count");
+      if (el) {
+        el.textContent = `${count.toLocaleString()}+`;
+      }
+    }
+
+    initSiteVisitorCounter();
     detectPlatformAndSyncReleases();
   </script>
 </body>
