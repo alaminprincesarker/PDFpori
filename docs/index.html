@@ -1,25 +1,88 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PDFpori — Open Source Offline Rust PDF Reader &amp; Editor</title>
-  <meta name="description" content="PDFpori is a 100% offline, open-source native Rust PDF reader and editor by Md. Alamin. Fast startup, pinch zoom, highlights, page editing, presentation mode, and local privacy." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='Segoe UI,Arial,sans-serif' font-weight='800' font-size='28'%3EPF%3C/text%3E%3C/svg%3E" />
+  <title>PDFpori — Free Offline Desktop PDF Reader, Editor &amp; OCR</title>
+  <meta name="description" content="Download PDFpori — a fast, 100% offline, open-source native Rust desktop PDF reader, editor, and English/Bangla OCR suite for Windows and macOS by Md. Alamin." />
+  <meta property="og:title" content="PDFpori — Offline Native Rust PDF Reader, Editor &amp; OCR" />
+  <meta property="og:description" content="100% offline, open-source desktop PDF software with 60 FPS directional streaming, full PDF editing, annotations, Fill &amp; Sign, and offline English/Bangla OCR." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://alaminprincesarker.github.io/PDFpori/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%234f46e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='Segoe UI,Inter,Arial,sans-serif' font-weight='800' font-size='27'%3EPP%3C/text%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("pdfpori_site_theme");
+        var prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+        var theme = saved === "light" || saved === "dark" ? saved : (prefersLight ? "light" : "dark");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {}
+    })();
+  </script>
   <style>
-    :root {
-      --bg: #0f1015;
-      --bg-soft: #161821;
-      --card: #1c1f2b;
-      --card-border: #2c3144;
-      --text: #eef1f8;
-      --muted: #9aa3b8;
+    :root,
+    :root[data-theme="dark"] {
+      --bg: #0f1117;
+      --bg-elev: #161923;
+      --card: #1b1f2c;
+      --card-hover: #212636;
+      --border: #2c3347;
+      --border-strong: #414b68;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --muted: #94a3b8;
       --accent: #3b82f6;
+      --accent-hover: #2563eb;
       --accent-2: #6366f1;
-      --emerald: #10b981;
-      --amber: #f59e0b;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(59, 130, 246, 0.34);
+      --green: #10b981;
+      --green-text: #6ee7b7;
+      --green-soft: rgba(16, 185, 129, 0.13);
+      --green-border: rgba(16, 185, 129, 0.32);
+      --purple-text: #d8b4fe;
+      --purple-soft: rgba(168, 85, 247, 0.14);
+      --purple-border: rgba(168, 85, 247, 0.32);
+      --code-bg: #11131c;
+      --code-text: #dbeafe;
+      --header-bg: rgba(15, 17, 23, 0.86);
       --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.25);
       --radius: 14px;
+      --hero-glow-1: rgba(59, 130, 246, 0.16);
+      --hero-glow-2: rgba(99, 102, 241, 0.14);
+    }
+
+    :root[data-theme="light"] {
+      --bg: #f8fafc;
+      --bg-elev: #ffffff;
+      --card: #ffffff;
+      --card-hover: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #334155;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-2: #4f46e5;
+      --accent-soft: rgba(37, 99, 235, 0.09);
+      --accent-border: rgba(37, 99, 235, 0.28);
+      --green: #059669;
+      --green-text: #047857;
+      --green-soft: rgba(16, 185, 129, 0.12);
+      --green-border: rgba(5, 150, 105, 0.32);
+      --purple-text: #6d28d9;
+      --purple-soft: rgba(124, 58, 237, 0.1);
+      --purple-border: rgba(124, 58, 237, 0.28);
+      --code-bg: #f1f5f9;
+      --code-text: #1e3a8a;
+      --header-bg: rgba(248, 250, 252, 0.88);
+      --shadow: 0 20px 50px rgba(15, 23, 42, 0.1);
+      --shadow-sm: 0 6px 20px rgba(15, 23, 42, 0.06);
+      --hero-glow-1: rgba(37, 99, 235, 0.09);
+      --hero-glow-2: rgba(79, 70, 229, 0.08);
     }
 
     * {
@@ -33,29 +96,30 @@
     }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, Roboto, Helvetica, Arial, sans-serif;
       background:
-        radial-gradient(900px 460px at 15% -5%, rgba(59, 130, 246, 0.16), transparent 60%),
-        radial-gradient(800px 420px at 85% 5%, rgba(99, 102, 241, 0.14), transparent 60%),
+        radial-gradient(960px 460px at 14% -4%, var(--hero-glow-1), transparent 60%),
+        radial-gradient(840px 420px at 86% 4%, var(--hero-glow-2), transparent 60%),
         var(--bg);
       color: var(--text);
-      line-height: 1.6;
+      line-height: 1.55;
       -webkit-font-smoothing: antialiased;
-    }
-
-    p code, h3 code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.9em;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 1px 5px;
-      border-radius: 5px;
-      color: #dbeafe;
+      transition: background-color 0.18s ease, color 0.18s ease;
     }
 
     a {
       color: inherit;
       text-decoration: none;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 5px;
+      color: var(--code-text);
     }
 
     .container {
@@ -65,18 +129,18 @@
       padding: 0 24px;
     }
 
-    /* Header */
+    /* Navigation */
     header {
       position: sticky;
       top: 0;
-      z-index: 40;
-      background: rgba(15, 16, 21, 0.84);
+      z-index: 50;
+      background: var(--header-bg);
       backdrop-filter: blur(14px);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: 1px solid var(--border);
     }
 
     .nav-wrap {
-      height: 66px;
+      height: 64px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -86,10 +150,10 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
-      font-weight: 700;
-      font-size: 16px;
-      letter-spacing: 0.2px;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 17px;
+      letter-spacing: -0.01em;
     }
 
     .brand-logo {
@@ -102,7 +166,8 @@
       color: #fff;
       font-weight: 800;
       font-size: 13px;
-      box-shadow: 0 6px 18px rgba(59, 130, 246, 0.35);
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.34);
+      flex-shrink: 0;
     }
 
     .nav-links {
@@ -110,56 +175,70 @@
       align-items: center;
       gap: 22px;
       font-size: 14px;
+      font-weight: 500;
       color: var(--muted);
     }
 
     .nav-links a:hover {
-      color: #fff;
+      color: var(--text);
     }
 
     .nav-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
+    /* Buttons */
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 10px 16px;
+      padding: 11px 18px;
       border-radius: 10px;
       font-size: 14px;
       font-weight: 600;
       border: 1px solid transparent;
       cursor: pointer;
-      transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease;
+      transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease, filter 0.16s ease;
+      white-space: nowrap;
     }
 
     .btn:hover {
       transform: translateY(-1px);
     }
 
+    .btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
     .btn-primary {
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #fff;
-      box-shadow: 0 10px 26px rgba(59, 130, 246, 0.3);
+      box-shadow: 0 10px 26px rgba(37, 99, 235, 0.28);
     }
 
     .btn-primary:hover {
-      filter: brightness(1.08);
+      filter: brightness(1.07);
+    }
+
+    .btn-lg {
+      padding: 13px 22px;
+      font-size: 15px;
+      border-radius: 11px;
     }
 
     .btn-ghost {
-      background: rgba(255, 255, 255, 0.04);
-      border-color: var(--card-border);
+      background: var(--card);
+      border-color: var(--border);
       color: var(--text);
     }
 
     .btn-ghost:hover {
-      background: rgba(255, 255, 255, 0.08);
-      border-color: #46506e;
+      background: var(--card-hover);
+      border-color: var(--border-strong);
     }
 
     .btn-sm {
@@ -168,12 +247,30 @@
       border-radius: 8px;
     }
 
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      background: var(--card-hover);
+      border-color: var(--border-strong);
+    }
+
     /* Hero */
     .hero {
-      padding: 68px 0 54px;
+      padding: 64px 0 48px;
       display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 42px;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 40px;
       align-items: center;
     }
 
@@ -192,42 +289,42 @@
       border-radius: 999px;
       font-size: 12px;
       font-weight: 600;
-      border: 1px solid var(--card-border);
-      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      background: var(--card);
       color: var(--muted);
     }
 
     .pill-green {
-      background: rgba(16, 185, 129, 0.12);
-      border-color: rgba(16, 185, 129, 0.32);
-      color: #6ee7b7;
+      background: var(--green-soft);
+      border-color: var(--green-border);
+      color: var(--green-text);
     }
 
     .pill-blue {
-      background: rgba(59, 130, 246, 0.14);
-      border-color: rgba(59, 130, 246, 0.34);
-      color: #93c5fd;
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
     }
 
     .hero h1 {
-      font-size: clamp(32px, 4.4vw, 48px);
-      line-height: 1.14;
+      font-size: clamp(32px, 4.3vw, 48px);
+      line-height: 1.12;
       font-weight: 800;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
       margin-bottom: 16px;
     }
 
     .gradient-text {
-      background: linear-gradient(90deg, #60a5fa, #a5b4fc, #34d399);
+      background: linear-gradient(90deg, #3b82f6, #6366f1, #10b981);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
     }
 
-    .hero p {
+    .hero-desc {
       color: var(--muted);
       font-size: 16px;
-      max-width: 580px;
+      max-width: 570px;
       margin-bottom: 24px;
     }
 
@@ -235,7 +332,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .hero-meta {
@@ -243,16 +340,27 @@
       color: var(--muted);
       display: flex;
       flex-wrap: wrap;
-      gap: 16px;
+      gap: 8px 18px;
     }
 
-    /* App Window Mockup */
+    .hero-meta strong {
+      color: var(--text);
+    }
+
+    /* Interactive App Mockup */
     .mockup {
       background: #171923;
       border: 1px solid #30364c;
       border-radius: 14px;
       box-shadow: var(--shadow);
       overflow: hidden;
+      color: #e2e8f0;
+    }
+
+    :root[data-theme="light"] .mockup {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #0f172a;
     }
 
     .mockup-bar {
@@ -263,59 +371,106 @@
       align-items: center;
       justify-content: space-between;
       font-size: 11px;
-      color: #aeb7cc;
+      color: #cbd5e1;
+    }
+
+    :root[data-theme="light"] .mockup-bar {
+      background: #e2e8f0;
+      border-bottom-color: #cbd5e1;
+      color: #334155;
+    }
+
+    .mockup-dots {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
     }
 
     .mockup-toolbar {
-      background: #1d202d;
+      background: #1c202d;
       border-bottom: 1px solid #2c3144;
       padding: 7px 10px;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       flex-wrap: wrap;
+    }
+
+    :root[data-theme="light"] .mockup-toolbar {
+      background: #ffffff;
+      border-bottom-color: #e2e8f0;
     }
 
     .tool-chip {
       font-size: 10px;
+      font-weight: 600;
       padding: 3px 8px;
       border-radius: 5px;
-      background: #272b3b;
+      background: #272c3d;
       color: #d6dceb;
-      border: 1px solid #363c52;
+      border: 1px solid #373f57;
+    }
+
+    :root[data-theme="light"] .tool-chip {
+      background: #f1f5f9;
+      color: #334155;
+      border-color: #cbd5e1;
     }
 
     .tool-chip.active {
       background: #2563eb;
       border-color: #3b82f6;
-      color: #fff;
+      color: #ffffff;
     }
 
     .mockup-body {
       display: grid;
-      grid-template-columns: 64px 1fr 94px;
-      min-height: 230px;
+      grid-template-columns: 62px 1fr 98px;
+      min-height: 245px;
     }
 
-    .mockup-left {
-      background: #14161f;
-      border-right: 1px solid #262b3b;
+    .mockup-left,
+    .mockup-right {
+      background: #141720;
       padding: 10px 8px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
+      font-size: 10px;
+    }
+
+    .mockup-left {
+      border-right: 1px solid #262b3b;
+    }
+
+    .mockup-right {
+      border-left: 1px solid #262b3b;
+      color: #cbd5e1;
+    }
+
+    :root[data-theme="light"] .mockup-left,
+    :root[data-theme="light"] .mockup-right {
+      background: #f8fafc;
+      border-color: #e2e8f0;
+      color: #334155;
     }
 
     .thumb-box {
       height: 54px;
       border-radius: 4px;
-      background: #f8fafc;
-      border: 2px solid transparent;
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
       padding: 5px;
     }
 
     .thumb-box.active {
-      border-color: #3b82f6;
+      border-color: #2563eb;
     }
 
     .thumb-line {
@@ -326,11 +481,15 @@
     }
 
     .mockup-canvas {
-      background: #202330;
+      background: #242836;
       padding: 16px;
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+
+    :root[data-theme="light"] .mockup-canvas {
+      background: #cbd5e1;
     }
 
     .pdf-sheet {
@@ -339,57 +498,83 @@
       color: #0f172a;
       border-radius: 4px;
       padding: 16px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
       font-size: 11px;
     }
 
     .pdf-sheet h4 {
-      font-size: 12px;
+      font-size: 12.5px;
       margin-bottom: 6px;
       color: #1e3a8a;
     }
 
     .pdf-highlight {
       background: #fef08a;
-      padding: 1px 3px;
-      border-radius: 2px;
+      padding: 1px 4px;
+      border-radius: 3px;
     }
 
     .pdf-shape {
-      margin-top: 8px;
+      margin-top: 9px;
       padding: 6px 8px;
-      border: 1.5px solid #3b82f6;
-      background: rgba(59, 130, 246, 0.08);
-      border-radius: 4px;
+      border: 1.5px solid #2563eb;
+      background: rgba(37, 99, 235, 0.08);
+      border-radius: 5px;
       font-size: 10px;
       color: #1d4ed8;
-    }
-
-    .mockup-right {
-      background: #14161f;
-      border-left: 1px solid #262b3b;
-      padding: 10px 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 10px;
-      color: #cbd5e1;
+      font-weight: 600;
     }
 
     .panel-item {
-      background: #1f2331;
-      border: 1px solid #2f3549;
+      background: #1f2433;
+      border: 1px solid #30374c;
       border-radius: 5px;
       padding: 5px 6px;
+      font-weight: 500;
+    }
+
+    :root[data-theme="light"] .panel-item {
+      background: #ffffff;
+      border-color: #cbd5e1;
+      color: #1e293b;
+    }
+
+    /* Quick Stats Strip */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin: 8px 0 16px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-val {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .stat-lbl {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
     }
 
     /* Sections */
     section {
-      padding: 56px 0;
+      padding: 52px 0;
     }
 
     .sec-head {
-      margin-bottom: 28px;
+      margin-bottom: 26px;
     }
 
     .sec-kicker {
@@ -397,20 +582,20 @@
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #60a5fa;
+      color: var(--accent);
       margin-bottom: 6px;
     }
 
     .sec-title {
       font-size: clamp(24px, 3vw, 32px);
       font-weight: 800;
-      letter-spacing: -0.015em;
+      letter-spacing: -0.02em;
       margin-bottom: 8px;
     }
 
     .sec-sub {
       color: var(--muted);
-      max-width: 680px;
+      max-width: 690px;
       font-size: 15px;
     }
 
@@ -428,27 +613,32 @@
 
     .card {
       background: var(--card);
-      border: 1px solid var(--card-border);
+      border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 22px;
+      box-shadow: var(--shadow-sm);
       transition: border-color 0.16s ease, transform 0.16s ease;
     }
 
     .card:hover {
-      border-color: #46506e;
+      border-color: var(--border-strong);
+    }
+
+    .card-featured {
+      border-color: var(--accent);
+      box-shadow: 0 14px 34px rgba(37, 99, 235, 0.16);
     }
 
     .card-icon {
       width: 38px;
       height: 38px;
       border-radius: 10px;
-      background: rgba(59, 130, 246, 0.14);
-      border: 1px solid rgba(59, 130, 246, 0.28);
-      color: #93c5fd;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
       display: grid;
       place-items: center;
       margin-bottom: 14px;
-      font-size: 18px;
     }
 
     .card h3 {
@@ -471,36 +661,82 @@
     }
 
     .dl-badge {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       font-size: 11px;
       font-weight: 700;
-      padding: 3px 8px;
+      padding: 4px 9px;
       border-radius: 6px;
-      background: rgba(16, 185, 129, 0.14);
-      color: #6ee7b7;
-      border: 1px solid rgba(16, 185, 129, 0.3);
+      background: var(--green-soft);
+      color: var(--green-text);
+      border: 1px solid var(--green-border);
       margin-bottom: 10px;
+    }
+
+    .dl-badge-blue {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent-border);
+    }
+
+    .dl-badge-purple {
+      background: var(--purple-soft);
+      color: var(--purple-text);
+      border-color: var(--purple-border);
     }
 
     .dl-file {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 12px;
-      color: #cbd5e1;
-      background: #12141c;
-      border: 1px solid #2a2f42;
-      padding: 7px 10px;
+      color: var(--text-secondary);
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
       border-radius: 8px;
       word-break: break-all;
     }
 
+    .sha-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .sha-val {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sha-copy {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--accent);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .sha-copy:hover {
+      background: var(--accent-soft);
+    }
+
     .notice-box {
-      margin-top: 20px;
-      background: rgba(59, 130, 246, 0.08);
-      border: 1px solid rgba(59, 130, 246, 0.28);
+      margin-top: 18px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
       border-radius: 12px;
       padding: 16px 18px;
       font-size: 13.5px;
-      color: #cbd5e1;
+      color: var(--text-secondary);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -508,17 +744,43 @@
       gap: 12px;
     }
 
+    .steps-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .step-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    .step-num {
+      display: inline-grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
     /* Code Blocks */
     .code-box {
-      background: #11131b;
-      border: 1px solid #2b3042;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 16px 18px;
+      padding: 14px 16px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 13px;
-      color: #d6e0f5;
+      font-size: 12.5px;
+      color: var(--code-text);
       overflow-x: auto;
-      position: relative;
     }
 
     .code-header {
@@ -534,20 +796,21 @@
     .stack-list {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       margin-top: 14px;
     }
 
     .stack-pill {
-      padding: 6px 12px;
+      padding: 5px 11px;
       border-radius: 8px;
-      background: #141722;
-      border: 1px solid #2d3348;
-      font-size: 12.5px;
-      color: #dce3f3;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
     }
 
-    /* About & Developer */
+    /* Key-Value List */
     .kv-list {
       display: grid;
       gap: 12px;
@@ -560,7 +823,7 @@
       align-items: center;
       gap: 12px;
       padding-bottom: 10px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      border-bottom: 1px solid var(--border);
       font-size: 13.5px;
     }
 
@@ -579,7 +842,8 @@
     }
 
     .link-accent {
-      color: #60a5fa;
+      color: var(--accent);
+      font-weight: 600;
     }
 
     .link-accent:hover {
@@ -587,8 +851,8 @@
     }
 
     footer {
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 28px 0 40px;
+      border-top: 1px solid var(--border);
+      padding: 28px 0 42px;
       color: var(--muted);
       font-size: 13px;
     }
@@ -605,12 +869,13 @@
       position: fixed;
       right: 20px;
       bottom: 20px;
-      background: #1e293b;
-      color: #f8fafc;
-      border: 1px solid #3b82f6;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--accent);
       padding: 10px 14px;
       border-radius: 10px;
       font-size: 13px;
+      font-weight: 500;
       box-shadow: var(--shadow);
       opacity: 0;
       pointer-events: none;
@@ -627,9 +892,12 @@
     @media (max-width: 960px) {
       .hero {
         grid-template-columns: 1fr;
-        padding-top: 42px;
+        padding-top: 38px;
       }
-      .grid-3 {
+      .grid-3, .steps-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .stats-strip {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
@@ -638,7 +906,7 @@
       .nav-links {
         display: none;
       }
-      .grid-3, .grid-2 {
+      .grid-3, .grid-2, .steps-list, .stats-strip {
         grid-template-columns: 1fr;
       }
       .mockup-body {
@@ -654,17 +922,21 @@
   <header>
     <div class="container nav-wrap">
       <a href="#top" class="brand">
-        <span class="brand-logo">PF</span>
+        <span class="brand-logo" aria-hidden="true">PP</span>
         <span>PDFpori</span>
       </a>
-      <nav class="nav-links">
-        <a href="#features">Features</a>
+      <nav class="nav-links" aria-label="Primary navigation">
         <a href="#download">Download</a>
-        <a href="#opensource">Build &amp; Stack</a>
-        <a href="#about">About Developer</a>
+        <a href="#features">Features</a>
+        <a href="#install">Install Guide</a>
+        <a href="#opensource">Source</a>
+        <a href="#about">About</a>
       </nav>
       <div class="nav-actions">
-        <a id="nav-github" href="https://github.com/alaminprincesarker/PDFpori" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">GitHub Repo</a>
+        <button id="theme-toggle" type="button" class="icon-btn" title="Switch light / dark theme" aria-label="Switch theme">
+          <svg id="theme-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+        <a id="nav-github" href="https://github.com/alaminprincesarker/PDFpori" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">GitHub</a>
         <a href="#download" class="btn btn-primary btn-sm">Download v1.4.0</a>
       </div>
     </div>
@@ -675,46 +947,54 @@
     <section class="hero">
       <div>
         <div class="pill-row">
-          <span class="pill pill-green">&#x2713; 100% Offline &amp; Private</span>
-          <span class="pill pill-blue">Native Rust (tao + wry WebView2)</span>
-          <span class="pill">Open Source • MIT License</span>
+          <span class="pill pill-green">&#x2713; 100% Offline &amp; Free</span>
+          <span class="pill pill-blue">Native Rust + PDFium</span>
+          <span class="pill">Open Source &bull; MIT</span>
         </div>
-        <h1>Read, Annotate &amp; Edit PDFs <span class="gradient-text">at Native Rust Speed.</span></h1>
-        <p>
-          <strong>PDFpori</strong> is a lightweight (~6.4 MB), privacy-first desktop PDF reader and editor
-          built in pure Rust. Enjoy smooth touchpad pinch zoom, highlighter &amp; shapes, live page text/image editing,
-          page organization, print studio, and distraction-free presentation mode — completely offline with zero telemetry.
+        <h1>Fast, Private PDF Reading, Editing &amp; OCR <span class="gradient-text">with PDFpori.</span></h1>
+        <p class="hero-desc">
+          <strong>PDFpori</strong> is a 100% offline native Rust desktop PDF suite built for speed and privacy.
+          Open huge multi-hundred-megabyte PDFs at locked 60 FPS with directional progressive streaming, edit text and images,
+          annotate, sign, and run offline English &amp; Bangla OCR — with zero cloud uploads or telemetry.
         </p>
         <div class="hero-cta">
-          <a id="hero-win-setup" href="https://github.com/alaminprincesarker/PDFpori/raw/main/release/PDFpori-Setup-1.4.0-Windows-x64.exe" class="btn btn-primary">
-            &#x2B07; Download Windows x64 (.exe)
+          <a id="hero-primary-dl" href="https://github.com/alaminprincesarker/PDFpori/raw/main/release/PDFpori-Setup-1.4.0-Windows-x64.exe" download class="btn btn-primary btn-lg">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span id="hero-primary-label">Download for Windows x64 (.exe)</span>
           </a>
-          <a id="hero-releases" href="https://github.com/alaminprincesarker/PDFpori/releases" target="_blank" rel="noopener" class="btn btn-ghost">
-            All Platforms &amp; Portable
+          <a href="#download" class="btn btn-ghost btn-lg">
+            Portable ZIP &amp; macOS
           </a>
-          <a id="hero-source" href="https://github.com/alaminprincesarker/PDFpori" target="_blank" rel="noopener" class="btn btn-ghost">
-            View Source Code
+          <a id="hero-source" href="https://github.com/alaminprincesarker/PDFpori" target="_blank" rel="noopener" class="btn btn-ghost btn-lg">
+            Source Code
           </a>
         </div>
         <div class="hero-meta">
-          <span>Version <strong>1.4.0</strong></span>
+          <span>Latest: <strong id="ver-badge">v1.4.0</strong></span>
           <span>Windows 10/11 (x64) &amp; macOS</span>
-          <span>Author: <strong>Md. Alamin</strong></span>
+          <span>Offline OCR: <strong>English + &#x09AC;&#x09BE;&#x0982;&#x09B2;&#x09BE;</strong></span>
+          <span>By <strong>Md. Alamin</strong></span>
         </div>
       </div>
 
       <div class="mockup" aria-label="PDFpori Interface Preview">
         <div class="mockup-bar">
-          <span><strong>PF</strong> sample.pdf — PDFpori</span>
-          <span>Fullscreen: Ctrl+L</span>
+          <div class="mockup-dots">
+            <span class="dot" style="background:#ef4444;"></span>
+            <span class="dot" style="background:#f59e0b;"></span>
+            <span class="dot" style="background:#10b981;"></span>
+            <span style="margin-left:6px;font-weight:700;">PP</span>
+            <span>report-2026.pdf &mdash; PDFpori</span>
+          </div>
+          <span>Ctrl+K Palette</span>
         </div>
         <div class="mockup-toolbar">
           <span class="tool-chip active">Select</span>
-          <span class="tool-chip">Hand</span>
-          <span class="tool-chip">125%</span>
           <span class="tool-chip">Highlight</span>
-          <span class="tool-chip">Shapes</span>
-          <span class="tool-chip">Text</span>
+          <span class="tool-chip">Edit PDF</span>
+          <span class="tool-chip">OCR</span>
+          <span class="tool-chip">Sign</span>
+          <span class="tool-chip">100%</span>
           <span class="tool-chip">Export</span>
         </div>
         <div class="mockup-body">
@@ -726,25 +1006,162 @@
               <div class="thumb-line" style="width:55%;"></div>
             </div>
             <div class="thumb-box">
-              <div class="thumb-line" style="width:70%;"></div>
+              <div class="thumb-line" style="width:72%;"></div>
               <div class="thumb-line" style="width:90%;"></div>
               <div class="thumb-line" style="width:60%;"></div>
+            </div>
+            <div class="thumb-box">
+              <div class="thumb-line" style="width:80%;"></div>
+              <div class="thumb-line" style="width:50%;"></div>
             </div>
           </div>
           <div class="mockup-canvas">
             <div class="pdf-sheet">
-              <h4>PDFpori Native Document</h4>
-              <div>Fast local rendering powered by <span class="pdf-highlight">PDF.js Web Worker + pdf-lib</span> with crisp offline text selection.</div>
-              <div class="pdf-shape">&#x25A2; Highlighter Shapes • Freehand Ink • Live Edit Page</div>
+              <h4>PDFpori v1.4.0 &mdash; Native Rust Engine</h4>
+              <div>Instant directional streaming renders pages <span class="pdf-highlight">top-to-bottom &amp; bottom-to-top at 60 FPS</span> with zero blank screens.</div>
+              <div class="pdf-shape">Offline OCR (English &amp; Bangla) &bull; Live Edit &bull; Fill &amp; Sign</div>
             </div>
           </div>
           <div class="mockup-right">
-            <strong style="color:#fff;">Edit Tools</strong>
+            <strong style="font-size:10.5px;">Inspector</strong>
             <div class="panel-item">Edit Page Text</div>
-            <div class="panel-item">Replace Image</div>
-            <div class="panel-item">Sticky Note</div>
-            <div class="panel-item">Stamp &amp; Redact</div>
+            <div class="panel-item">Recognize OCR</div>
+            <div class="panel-item">Fill &amp; Sign</div>
+            <div class="panel-item">Organize Pages</div>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Highlights Strip -->
+    <div class="stats-strip" aria-label="Performance highlights">
+      <div class="stat-card">
+        <div class="stat-val">60 FPS</div>
+        <div class="stat-lbl">Directional progressive streaming</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">&lt; 200 ms</div>
+        <div class="stat-lbl">First page render via Rust + PDFium</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">100% Offline</div>
+        <div class="stat-lbl">Zero cloud uploads or telemetry</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">EN + &#x09AC;&#x09BE;&#x0982;&#x09B2;&#x09BE;</div>
+        <div class="stat-lbl">Bundled offline Tesseract OCR</div>
+      </div>
+    </div>
+
+    <!-- Download Section -->
+    <section id="download">
+      <div class="sec-head">
+        <div class="sec-kicker">Direct Downloads</div>
+        <h2 class="sec-title">Download PDFpori <span id="dl-ver-heading">v1.4.0</span></h2>
+        <p class="sec-sub">Direct, verified downloads hosted on GitHub — free forever under the MIT open-source license. Pick your platform below to start downloading immediately.</p>
+      </div>
+
+      <div class="grid-3">
+        <!-- Windows Installer -->
+        <div class="card dl-card card-featured">
+          <div>
+            <span class="dl-badge">&#x2605; Recommended &bull; Windows 10/11 (x64)</span>
+            <h3>Windows Installer (.exe)</h3>
+            <p>One-click install to <code>%LOCALAPPDATA%\Programs\PDFpori</code> with Start Menu &amp; Desktop shortcuts, <code>.pdf</code> file association, custom icons, in-app updater, and clean uninstaller.</p>
+          </div>
+          <div style="display:grid;gap:10px;">
+            <div class="dl-file" id="win-setup-meta">PDFpori-Setup-1.4.0-Windows-x64.exe &bull; 27.76 MB</div>
+            <div class="sha-row">
+              <span class="sha-val" title="SHA-256 Checksum">SHA256: 61485D4B65F7...2225E24D890</span>
+              <button type="button" class="sha-copy" onclick="copyText('61485D4B65F70A7F887C0B16AB9FC18C3C953DFA3C1139CD446522225E24D890', 'Windows Setup SHA-256 copied')">Copy SHA-256</button>
+            </div>
+            <a id="dl-win-setup" href="https://github.com/alaminprincesarker/PDFpori/raw/main/release/PDFpori-Setup-1.4.0-Windows-x64.exe" download class="btn btn-primary">
+              Download Windows Setup (.exe)
+            </a>
+          </div>
+        </div>
+
+        <!-- Windows Portable -->
+        <div class="card dl-card">
+          <div>
+            <span class="dl-badge dl-badge-blue">No Install &bull; Windows x64</span>
+            <h3>Windows Portable ZIP</h3>
+            <p>Zero-registry standalone bundle containing signed <code>PDFpori.exe</code>, <code>pdfium.dll</code>, <code>WebView2Loader.dll</code>, and bundled offline OCR runtime. Extract anywhere or run from USB.</p>
+          </div>
+          <div style="display:grid;gap:10px;">
+            <div class="dl-file" id="win-port-meta">PDFpori-1.4.0-Windows-x64-Portable.zip &bull; 27.06 MB</div>
+            <div class="sha-row">
+              <span class="sha-val" title="SHA-256 Checksum">SHA256: E103CE84B3C6...E618FD3CFF</span>
+              <button type="button" class="sha-copy" onclick="copyText('E103CE84B3C6FB5E0ACE10D21B7CF6F97BE45A9EC4049AB35BC6E6E618FD3CFF', 'Portable ZIP SHA-256 copied')">Copy SHA-256</button>
+            </div>
+            <a id="dl-win-portable" href="https://github.com/alaminprincesarker/PDFpori/raw/main/release/PDFpori-1.4.0-Windows-x64-Portable.zip" download class="btn btn-ghost">
+              Download Portable ZIP
+            </a>
+          </div>
+        </div>
+
+        <!-- macOS -->
+        <div class="card dl-card">
+          <div>
+            <span class="dl-badge dl-badge-purple">macOS 11+ &bull; Apple Silicon &amp; Intel</span>
+            <h3>macOS App Bundle &amp; Installer</h3>
+            <p>Includes <code>PDFpori.app</code>, LaunchServices <code>.pdf</code> association, and <code>Install-PDFpori-macOS.command</code> for easy installation to <code>/Applications</code>.</p>
+          </div>
+          <div style="display:grid;gap:10px;">
+            <div class="dl-file" id="mac-meta">PDFpori-1.4.0-macOS-Installer.zip</div>
+            <div class="sha-row">
+              <span class="sha-val" title="SHA-256 Checksum">SHA256: BF587FB283F6...8F678A5965</span>
+              <button type="button" class="sha-copy" onclick="copyText('BF587FB283F6F0F947DD59BAEC1DE5D4AA1702BE8EB121621BA0678F678A5965', 'macOS ZIP SHA-256 copied')">Copy SHA-256</button>
+            </div>
+            <a id="dl-macos" href="https://github.com/alaminprincesarker/PDFpori/raw/main/release/PDFpori-1.4.0-macOS-Installer.zip" download class="btn btn-ghost">
+              Download for macOS
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="notice-box">
+        <div style="max-width:780px;">
+          <strong>First-Run SmartScreen / Publisher Certificate:</strong>
+          <span style="color:var(--muted);margin-left:4px;">
+            Because PDFpori is free community open-source software signed with our self-issued publisher certificate (<code>Md. Alamin (PDFpori)</code>), Windows SmartScreen may show a one-time notice on first launch &mdash; click <strong>More info &rarr; Run anyway</strong>. You can also download the public publisher certificate or inspect the open source code anytime.
+          </span>
+        </div>
+        <a id="dl-cert" href="https://github.com/alaminprincesarker/PDFpori/raw/main/release/Md-Alamin-PDFpori-Publisher.cer" download class="btn btn-ghost btn-sm">Download Publisher .cer</a>
+      </div>
+
+      <div class="notice-box">
+        <div>
+          <strong>In-App Update Manifest URL:</strong>
+          <code id="update-manifest-url" style="margin-left:6px;">https://alaminprincesarker.github.io/PDFpori/update.json</code>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px;">PDFpori checks for updates automatically or via <strong>Help &rarr; Check for Updates...</strong></div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="copyText(document.getElementById('update-manifest-url').textContent, 'Update manifest URL copied')">Copy Update URL</button>
+      </div>
+    </section>
+
+    <!-- Quick Installation Steps -->
+    <section id="install">
+      <div class="sec-head">
+        <div class="sec-kicker">Getting Started</div>
+        <h2 class="sec-title">Install in Under 10 Seconds</h2>
+        <p class="sec-sub">No account, no subscription, and no internet connection required after download.</p>
+      </div>
+      <div class="steps-list">
+        <div class="step-item">
+          <div class="step-num">1</div>
+          <h3>Download PDFpori</h3>
+          <p>Click <strong>Download Windows Setup (.exe)</strong> for automatic installation, or grab the <strong>Portable ZIP</strong> to run directly without installing.</p>
+        </div>
+        <div class="step-item">
+          <div class="step-num">2</div>
+          <h3>Run the Installer</h3>
+          <p>Double-click <code>PDFpori-Setup-1.4.0-Windows-x64.exe</code>. If Windows SmartScreen appears, select <em>More info &rarr; Run anyway</em>.</p>
+        </div>
+        <div class="step-item">
+          <div class="step-num">3</div>
+          <h3>Open Any PDF Offline</h3>
+          <p>Drag and drop any PDF into PDFpori, or double-click <code>.pdf</code> files in Explorer. Press <code>Ctrl+K</code> anytime to search commands.</p>
         </div>
       </div>
     </section>
@@ -752,125 +1169,59 @@
     <!-- Features -->
     <section id="features">
       <div class="sec-head">
-        <div class="sec-kicker">Capabilities</div>
-        <h2 class="sec-title">Everything You Expect in a Modern Desktop PDF Suite</h2>
-        <p class="sec-sub">Engineered for speed, accuracy, and complete offline autonomy — without bloated cloud accounts or heavy runtime installers.</p>
+        <div class="sec-kicker">Why PDFpori</div>
+        <h2 class="sec-title">Built for Speed, Readability, and Total Offline Control</h2>
+        <p class="sec-sub">Everything you need to read, annotate, OCR, edit, organize, and print PDF documents &mdash; without slow cloud bloat.</p>
       </div>
 
       <div class="grid-3">
         <article class="card">
-          <div class="card-icon">&#x1F50D;</div>
-          <h3>Precision Pinch &amp; Marquee Zoom</h3>
-          <p>Smooth two-finger touchpad pinch zooming, Ctrl+Wheel, drag-box Marquee zoom, Fit Width/Page, and consistent zoom preserved across every page and Full Screen slide.</p>
-        </article>
-        <article class="card">
-          <div class="card-icon">&#x1F58C;</div>
-          <h3>Text Selection &amp; Highlighter Tools</h3>
-          <p>Accurate <code>.textLayer</code> selection popup with instant Copy, Highlight, Underline, Strikethrough, plus freehand highlighter brush and translucent shape overlays.</p>
-        </article>
-        <article class="card">
-          <div class="card-icon">&#x270E;</div>
-          <h3>Edit Page Content (Text &amp; Images)</h3>
-          <p>Dedicated Right Bar panel scans active page text runs and images so you can edit text blocks, restyle typography, replace images, place signatures, or redact.</p>
-        </article>
-        <article class="card">
-          <div class="card-icon">&#x1F5A5;</div>
-          <h3>Presentation Full Screen (<code>Ctrl+L</code>)</h3>
-          <p>Auto-hiding 3-second top hint banner, bottom hover-reveal HUD bar, touchpad swipe &amp; keyboard slide navigation, plus full scroll restoration on exit.</p>
-        </article>
-        <article class="card">
-          <div class="card-icon">&#x1F5C2;</div>
-          <h3>Responsive Page Organizer</h3>
-          <p>Drag-and-drop thumbnails or swap exact page numbers, rotate CW/CCW, duplicate, delete, or merge pages from other PDFs with cached previews.</p>
-        </article>
-        <article class="card">
-          <div class="card-icon">&#x1F5A8;</div>
-          <h3>Acrobat-Style Print Studio &amp; Utilities</h3>
-          <p>Enumerates Windows printers with Copies, Grayscale, Save Ink, Poster/Multiple/Booklet layouts, plus Merge, Split, Watermark, Crop, Compress &amp; Encryption.</p>
-        </article>
-        <article class="card">
-          <div class="card-icon">&#x1F504;</div>
-          <h3>In-App Updater &amp; Clean Uninstaller</h3>
-          <p>Built-in <strong>Help &rarr; Check for Updates...</strong> upgrades locally via <code>.exe</code> package or manifest URL, and the Win10/11 manifested uninstaller leaves zero residue.</p>
-        </article>
-        <article class="card">
-          <div class="card-icon">&#x1F512;</div>
-          <h3>Strict Offline Privacy Guarantee</h3>
-          <p>All JS, CSS, cmaps, standard fonts, and workers load locally via <code>pdfpori://localhost/</code>. Recents, settings, and signatures remain in local <code>%APPDATA%</code>.</p>
-        </article>
-        <article class="card">
-          <div class="card-icon">&#x26A1;</div>
-          <h3>Lightweight ~6.4 MB Native Binary</h3>
-          <p>Migrated from Electron (~150+ MB) to native Rust (<code>tao</code> + <code>wry</code> WebView2), eliminating <code>WebView2Loader.dll</code> static import dependency on Windows.</p>
-        </article>
-      </div>
-    </section>
-
-    <!-- Download -->
-    <section id="download">
-      <div class="sec-head">
-        <div class="sec-kicker">Releases &amp; Downloads</div>
-        <h2 class="sec-title">Download PDFpori v1.4.0</h2>
-        <p class="sec-sub">Choose your platform below. Installers are hosted directly on GitHub for immediate online download (automatically upgraded to tagged GitHub Release assets when available).</p>
-      </div>
-
-      <div class="grid-3">
-        <div class="card dl-card">
-          <div>
-            <span class="dl-badge">Recommended • Windows 10/11 (x64)</span>
-            <h3>Windows Installer (.exe)</h3>
-            <p>Installs to <code>%LOCALAPPDATA%\Programs\PDFpori</code>, registers Control Panel &amp; <code>.pdf</code> file associations with custom PDF icons, and includes a clean uninstaller.</p>
+          <div class="card-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
           </div>
-          <div style="display:grid;gap:10px;">
-            <div class="dl-file">PDFpori-Setup-1.4.0-Windows-x64.exe (~6.4 MB)</div>
-            <a id="dl-win-setup" href="https://github.com/alaminprincesarker/PDFpori/raw/main/release/PDFpori-Setup-1.4.0-Windows-x64.exe" class="btn btn-primary">Download Windows Setup</a>
-          </div>
-        </div>
+          <h3>Directional 60 FPS Streaming</h3>
+          <p>Never loads entire large PDFs at once. Pages stream top-to-bottom when scrolling down and bottom-to-top when scrolling up, with instant RAM cache blits and zero blank screens.</p>
+        </article>
 
-        <div class="card dl-card">
-          <div>
-            <span class="dl-badge" style="background:rgba(59,130,246,0.14);color:#93c5fd;border-color:rgba(59,130,246,0.3);">No Install • Windows x64</span>
-            <h3>Windows Portable ZIP</h3>
-            <p>Zero-registry standalone bundle containing <code>PDFpori.exe</code>, <code>PDFpori.ico</code>, and <code>WebView2Loader.dll</code> — unzip anywhere or run from a USB drive.</p>
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2"/></svg>
           </div>
-          <div style="display:grid;gap:10px;">
-            <div class="dl-file">PDFpori-1.4.0-Windows-x64-Portable.zip (~3.1 MB)</div>
-            <a id="dl-win-portable" href="https://github.com/alaminprincesarker/PDFpori/raw/main/release/PDFpori-1.4.0-Windows-x64-Portable.zip" class="btn btn-ghost">Download Portable ZIP</a>
-          </div>
-        </div>
+          <h3>Adaptive Themes &amp; Compact UI</h3>
+          <p>Follows your Windows theme automatically from the very first frame (no black startup flash), with Dark, Light, and High Contrast WCAG AA themes, UI scaling, and Compact mode.</p>
+        </article>
 
-        <div class="card dl-card">
-          <div>
-            <span class="dl-badge" style="background:rgba(168,85,247,0.14);color:#d8b4fe;border-color:rgba(168,85,247,0.3);">macOS 11+ • Apple Silicon &amp; Intel</span>
-            <h3>macOS Universal Installer (.dmg)</h3>
-            <p>Universal ARM64 + Intel macOS disk image containing signed <code>PDFpori.app</code> and an <code>Applications</code> shortcut — double-click and drag to install.</p>
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
           </div>
-          <div style="display:grid;gap:10px;">
-            <div class="dl-file">PDFpori-1.4.0-macOS-Universal.dmg</div>
-            <a id="dl-macos" href="https://github.com/alaminprincesarker/PDFpori/releases/download/v1.4.0/PDFpori-1.4.0-macOS-Universal.dmg" class="btn btn-ghost">Download macOS (.dmg)</a>
+          <h3>Offline English &amp; Bangla OCR</h3>
+          <p>Turn scanned PDFs and photos into searchable, selectable text completely offline with bundled Tesseract OCR and Noto Sans Bengali typography.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
           </div>
-        </div>
-      </div>
+          <h3>Edit Text, Images &amp; Annotate</h3>
+          <p>Edit existing text and images right on the page, highlight with custom colors, add sticky notes, freehand ink, shapes, stamps, signatures, and true redaction.</p>
+        </article>
 
-      <div class="notice-box">
-        <div>
-          <strong>Windows SmartScreen / macOS Gatekeeper Note:</strong>
-          <span style="font-size:13px;color:var(--muted);margin-left:6px;">
-            Open-source binaries built before commercial CA / Apple Developer ID signing are configured in GitHub Secrets show an OS verification prompt on first download:
-            <strong>Windows</strong> &rarr; click <em>More info &rarr; Run anyway</em> (or run <code>Unblock-File</code>);
-            <strong>macOS</strong> &rarr; run <code>Install-PDFpori-macOS.command</code> (clears quarantine &amp; ad-hoc signs for Apple Silicon/Intel).
-            <a href="https://github.com/alaminprincesarker/PDFpori/blob/main/docs/SIGNING_AND_TRUST_SETUP.md" target="_blank" rel="noopener">Enable zero-prompt Azure Trusted Signing / Apple Notarization &rarr;</a>
-          </span>
-        </div>
-      </div>
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+          </div>
+          <h3>Organize, Combine &amp; Print Studio</h3>
+          <p>Drag-and-drop page reordering, split, merge, rotate, crop, watermark, password encryption, and Acrobat-style print layouts (Booklet, Multiple, Grayscale, Save Ink).</p>
+        </article>
 
-      <div class="notice-box">
-        <div>
-          <strong>Internal App Updater Manifest URL:</strong>
-          <code id="update-manifest-url" style="margin-left:6px;color:#93c5fd;">https://alaminprincesarker.github.io/PDFpori/update.json</code>
-          <div style="font-size:12px;color:var(--muted);margin-top:4px;">PDFpori automatically checks GitHub on startup and notifies you when a new release arrives — or open <strong>Help &rarr; Check for Updates...</strong> manually.</div>
-        </div>
-        <button type="button" class="btn btn-ghost btn-sm" onclick="copyText(document.getElementById('update-manifest-url').textContent, 'Update manifest URL copied')">Copy Update URL</button>
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <h3>100% Local Privacy &amp; Shortcuts</h3>
+          <p>Everything runs locally over <code>pdfpori://localhost/</code>. Navigate rapidly with Command Palette (<code>Ctrl+K</code>), Presentation Mode (<code>Ctrl+L</code>), and pinch-to-zoom.</p>
+        </article>
       </div>
     </section>
 
@@ -878,70 +1229,70 @@
     <section id="opensource">
       <div class="sec-head">
         <div class="sec-kicker">Open Source Architecture</div>
-        <h2 class="sec-title">Built with Rust &amp; Open Web Standards (MIT License)</h2>
-        <p class="sec-sub">Inspect, customize, or build PDFpori directly from source. Contributions, forks, and issue reports are welcome.</p>
+        <h2 class="sec-title">Build PDFpori From Source (MIT License)</h2>
+        <p class="sec-sub">Inspect every line of code, verify our offline guarantee, or compile your own native binary in minutes.</p>
       </div>
 
       <div class="grid-2">
         <div class="card">
-          <h3>Build From Source (Windows / macOS)</h3>
-          <p style="margin-bottom:14px;">Requires Rust (<code>rustup</code> / <code>cargo</code>) and MinGW-w64 <code>windres</code>/<code>gcc</code> on Windows for PE icons &amp; manifest embedding.</p>
+          <h3>Compile Locally with Cargo</h3>
+          <p style="margin-bottom:14px;">Requires Rust (<code>rustup</code> / <code>cargo</code>) and MinGW-w64 <code>windres</code>/<code>gcc</code> on Windows for native PE icon &amp; manifest embedding.</p>
           <div class="code-box">
             <div class="code-header">
-              <span>Terminal / PowerShell</span>
+              <span>PowerShell / Terminal</span>
               <button type="button" class="btn btn-ghost btn-sm" onclick="copyText(document.getElementById('clone-cmd').innerText, 'Build commands copied')">Copy</button>
             </div>
 <pre id="clone-cmd">git clone https://github.com/alaminprincesarker/PDFpori.git
-cd "PDFpori"
+cd PDFpori
 cargo build --release</pre>
           </div>
           <div class="stack-list">
             <span class="stack-pill">Rust 2021</span>
             <span class="stack-pill">tao 0.30</span>
             <span class="stack-pill">wry 0.47</span>
-            <span class="stack-pill">rfd 0.15</span>
-            <span class="stack-pill">rust-embed 8.5</span>
+            <span class="stack-pill">PDFium</span>
+            <span class="stack-pill">lopdf</span>
+            <span class="stack-pill">Tesseract OCR</span>
             <span class="stack-pill">PDF.js Worker</span>
-            <span class="stack-pill">pdf-lib</span>
             <span class="stack-pill">React 18 UI</span>
           </div>
         </div>
 
         <div class="card">
-          <h3>Project Documentation &amp; Key Files</h3>
-          <p style="margin-bottom:14px;">Clean section indexes and requirement maps make maintaining or extending features fast.</p>
+          <h3>Documentation &amp; Repository Links</h3>
+          <p style="margin-bottom:14px;">Browse source code, release notes, architecture maps, and signing instructions directly on GitHub.</p>
           <div class="kv-list">
             <div class="kv-item">
-              <span class="kv-label">Source Code &amp; Native Backend</span>
+              <span class="kv-label">GitHub Repository</span>
+              <a id="doc-repo" href="https://github.com/alaminprincesarker/PDFpori" target="_blank" rel="noopener" class="link-accent kv-val">alaminprincesarker/PDFpori</a>
+            </div>
+            <div class="kv-item">
+              <span class="kv-label">Native Rust Backend</span>
               <a id="doc-rust" href="https://github.com/alaminprincesarker/PDFpori/blob/main/src-rust/main.rs" target="_blank" rel="noopener" class="link-accent kv-val">src-rust/main.rs</a>
             </div>
             <div class="kv-item">
-              <span class="kv-label">Master Requirements Tracker</span>
+              <span class="kv-label">Master Requirements</span>
               <a id="doc-req" href="https://github.com/alaminprincesarker/PDFpori/blob/main/REQUIREMENTS.md" target="_blank" rel="noopener" class="link-accent kv-val">REQUIREMENTS.md</a>
             </div>
             <div class="kv-item">
-              <span class="kv-label">Architecture &amp; Symbol Map</span>
-              <a href="./ARCHITECTURE_AND_SECTIONS.md" class="link-accent kv-val">ARCHITECTURE_AND_SECTIONS.md</a>
+              <span class="kv-label">Design System Spec</span>
+              <a id="doc-design" href="https://github.com/alaminprincesarker/PDFpori/blob/main/ui/DESIGN.md" target="_blank" rel="noopener" class="link-accent kv-val">ui/DESIGN.md</a>
             </div>
             <div class="kv-item">
-              <span class="kv-label">Workflows &amp; Release Checklist</span>
-              <a href="./FEATURES_AND_WORKFLOWS.md" class="link-accent kv-val">FEATURES_AND_WORKFLOWS.md</a>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">GitHub Push &amp; Hosting Guide</span>
-              <a href="./GITHUB_PUSH_AND_PUBLISH_GUIDE.md" class="link-accent kv-val">GITHUB_PUSH_AND_PUBLISH_GUIDE.md</a>
+              <span class="kv-label">Signing &amp; Trust Setup</span>
+              <a id="doc-sign" href="https://github.com/alaminprincesarker/PDFpori/blob/main/docs/SIGNING_AND_TRUST_SETUP.md" target="_blank" rel="noopener" class="link-accent kv-val">SIGNING_AND_TRUST_SETUP.md</a>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- About & Publishing Info -->
+    <!-- About & Developer -->
     <section id="about">
       <div class="sec-head">
-        <div class="sec-kicker">About &amp; Publishing Metadata</div>
+        <div class="sec-kicker">About &amp; Publisher</div>
         <h2 class="sec-title">Created &amp; Maintained by Md. Alamin</h2>
-        <p class="sec-sub">Full publisher metadata for open-source distribution, package registries, and direct support.</p>
+        <p class="sec-sub">Open-source metadata, package identity, and direct developer contact.</p>
       </div>
 
       <div class="grid-2">
@@ -955,39 +1306,39 @@ cargo build --release</pre>
             <div class="kv-item">
               <span class="kv-label">Contact Email</span>
               <span class="kv-val">
-                <a href="mailto:alaminprincesarker@gmail.com?subject=PDFpori%20Studio%20Inquiry" class="link-accent">alaminprincesarker@gmail.com</a>
-                <button type="button" class="btn btn-ghost btn-sm" style="margin-left:8px;padding:4px 9px;" onclick="copyText('alaminprincesarker@gmail.com', 'Email copied')">Copy</button>
+                <a href="mailto:alaminprincesarker@gmail.com?subject=PDFpori%20Inquiry" class="link-accent">alaminprincesarker@gmail.com</a>
+                <button type="button" class="sha-copy" style="margin-left:6px;" onclick="copyText('alaminprincesarker@gmail.com', 'Email copied')">Copy</button>
               </span>
             </div>
             <div class="kv-item">
               <span class="kv-label">License</span>
-              <span class="kv-val">MIT Open Source License</span>
+              <span class="kv-val">MIT Open Source</span>
             </div>
             <div class="kv-item">
-              <span class="kv-label">Privacy Standard</span>
-              <span class="kv-val" style="color:#6ee7b7;">Zero Cloud • Zero Telemetry</span>
+              <span class="kv-label">Privacy</span>
+              <span class="kv-val" style="color:var(--green-text);">100% Offline &bull; Zero Telemetry</span>
             </div>
           </div>
         </div>
 
         <div class="card">
-          <h3>Application Package Details</h3>
+          <h3>Package Details</h3>
           <div class="kv-list">
             <div class="kv-item">
-              <span class="kv-label">Application Name</span>
+              <span class="kv-label">Software Name</span>
               <span class="kv-val">PDFpori</span>
             </div>
             <div class="kv-item">
-              <span class="kv-label">Package Identifier</span>
+              <span class="kv-label">Package ID</span>
               <span class="kv-val" style="font-family:monospace;">com.alamin.pdfpori</span>
             </div>
             <div class="kv-item">
-              <span class="kv-label">Current Version</span>
-              <span class="kv-val">v1.4.0 (Pure Rust Native)</span>
+              <span class="kv-label">Current Release</span>
+              <span class="kv-val" id="about-ver">v1.4.0 (Native Rust Edition)</span>
             </div>
             <div class="kv-item">
-              <span class="kv-label">Distribution Channels</span>
-              <span class="kv-val">GitHub Releases • Portable ZIP • Store/Winget Ready</span>
+              <span class="kv-label">Channels</span>
+              <span class="kv-val">Windows Setup &bull; Portable ZIP &bull; macOS</span>
             </div>
           </div>
         </div>
@@ -997,10 +1348,11 @@ cargo build --release</pre>
 
   <footer>
     <div class="container footer-flex">
-      <div>&copy; 2026 <strong>Md. Alamin</strong> (PDFpori) • MIT Open Source Software</div>
+      <div>&copy; 2026 <strong>Md. Alamin</strong> (PDFpori) &bull; Free &amp; Open Source Software (MIT)</div>
       <div style="display:flex;gap:16px;flex-wrap:wrap;">
         <a href="mailto:alaminprincesarker@gmail.com">alaminprincesarker@gmail.com</a>
         <a id="footer-github" href="https://github.com/alaminprincesarker/PDFpori" target="_blank" rel="noopener">GitHub</a>
+        <a id="footer-releases" href="https://github.com/alaminprincesarker/PDFpori/releases" target="_blank" rel="noopener">Releases</a>
         <a id="footer-license" href="https://github.com/alaminprincesarker/PDFpori/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
       </div>
     </div>
@@ -1009,83 +1361,138 @@ cargo build --release</pre>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
-    // Optional manual override if using a custom domain; leave empty for automatic GitHub Pages detection.
     const SITE_CONFIG = {
       githubOwner: "alaminprincesarker",
       githubRepo: "PDFpori",
-      releaseTag: "latest"
+      version: "1.4.0"
     };
 
-    function detectGitHubInfo() {
-      let owner = SITE_CONFIG.githubOwner.trim();
-      let repo = SITE_CONFIG.githubRepo.trim();
+    function applyThemeIcon(theme) {
+      const icon = document.getElementById("theme-icon");
+      if (!icon) return;
+      if (theme === "light") {
+        icon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+      } else {
+        icon.innerHTML = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+      }
+    }
+
+    (function initThemeToggle() {
+      const current = document.documentElement.getAttribute("data-theme") || "dark";
+      applyThemeIcon(current);
+      const btn = document.getElementById("theme-toggle");
+      if (btn) {
+        btn.addEventListener("click", () => {
+          const cur = document.documentElement.getAttribute("data-theme") || "dark";
+          const next = cur === "dark" ? "light" : "dark";
+          document.documentElement.setAttribute("data-theme", next);
+          try { localStorage.setItem("pdfpori_site_theme", next); } catch (e) {}
+          applyThemeIcon(next);
+        });
+      }
+    })();
+
+    function formatMB(bytes) {
+      if (!bytes || bytes <= 0) return "";
+      const mb = bytes / (1024 * 1024);
+      return mb >= 0.1 ? `${mb.toFixed(2)} MB` : `${Math.round(bytes / 1024)} KB`;
+    }
+
+    function detectPlatformAndSyncReleases() {
+      const owner = SITE_CONFIG.githubOwner;
+      const repo = SITE_CONFIG.githubRepo;
+      const ver = SITE_CONFIG.version;
+      const repoUrl = `https://github.com/${owner}/${repo}`;
+      const rawBase = `https://github.com/${owner}/${repo}/raw/main/release`;
+
+      const urls = {
+        winSetup: `${rawBase}/PDFpori-Setup-${ver}-Windows-x64.exe`,
+        winPortable: `${rawBase}/PDFpori-${ver}-Windows-x64-Portable.zip`,
+        macos: `${rawBase}/PDFpori-${ver}-macOS-Installer.zip`,
+        cert: `${rawBase}/Md-Alamin-PDFpori-Publisher.cer`
+      };
+
+      const ua = (navigator.userAgent || "").toLowerCase();
+      const isMac = ua.includes("mac os") || ua.includes("macintosh");
+      const heroBtn = document.getElementById("hero-primary-dl");
+      const heroLabel = document.getElementById("hero-primary-label");
+
+      const updatePrimaryButton = () => {
+        if (!heroBtn || !heroLabel) return;
+        if (isMac) {
+          heroBtn.href = urls.macos;
+          heroLabel.textContent = "Download PDFpori for macOS";
+        } else {
+          heroBtn.href = urls.winSetup;
+          heroLabel.textContent = "Download for Windows x64 (.exe)";
+        }
+      };
+
+      const setHref = (id, u) => {
+        const el = document.getElementById(id);
+        if (el) el.href = u;
+      };
+
+      setHref("dl-win-setup", urls.winSetup);
+      setHref("dl-win-portable", urls.winPortable);
+      setHref("dl-macos", urls.macos);
+      setHref("dl-cert", urls.cert);
+      updatePrimaryButton();
 
       const host = window.location.hostname.toLowerCase();
-      if (!owner && host.endsWith(".github.io")) {
-        owner = host.split(".")[0];
-        const parts = window.location.pathname.split("/").filter(Boolean);
-        if (parts.length > 0 && parts[0] !== "docs" && parts[0] !== "index.html") {
-          repo = parts[0];
-        }
+      const manifestEl = document.getElementById("update-manifest-url");
+      if (manifestEl && window.location.protocol.startsWith("http") && host.endsWith(".github.io")) {
+        manifestEl.textContent = `${window.location.origin}${window.location.pathname.replace(/index\.html$/, "")}update.json`;
       }
 
-      if (owner && repo) {
-        const repoUrl = `https://github.com/${owner}/${repo}`;
-        const rawBase = `https://github.com/${owner}/${repo}/raw/main/release`;
+      // Automatically upgrade download links if a tagged GitHub Release has compiled assets
+      fetch(`https://api.github.com/repos/${owner}/${repo}/releases/latest`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((rel) => {
+          if (!rel || !Array.isArray(rel.assets) || rel.assets.length === 0) return;
+          const tag = rel.tag_name || `v${ver}`;
+          const verBadge = document.getElementById("ver-badge");
+          const dlHeading = document.getElementById("dl-ver-heading");
+          const aboutVer = document.getElementById("about-ver");
+          if (verBadge) verBadge.textContent = tag;
+          if (dlHeading) dlHeading.textContent = tag;
+          if (aboutVer) aboutVer.textContent = `${tag} (Native Rust Edition)`;
 
-        const setHref = (id, url) => {
-          const el = document.getElementById(id);
-          if (el) el.href = url;
-        };
+          const winExe = rel.assets.find((a) => /setup.*\.exe$/i.test(a.name)) || rel.assets.find((a) => /\.exe$/i.test(a.name) && !/^uninstall/i.test(a.name));
+          const winZip = rel.assets.find((a) => /portable.*\.zip$/i.test(a.name));
+          const macAsset = rel.assets.find((a) => /\.dmg$/i.test(a.name)) || rel.assets.find((a) => /macos.*\.zip$/i.test(a.name));
 
-        setHref("nav-github", repoUrl);
-        setHref("hero-source", repoUrl);
-        setHref("footer-github", repoUrl);
-        setHref("hero-releases", `${repoUrl}/tree/main/release`);
-        setHref("hero-win-setup", `${rawBase}/PDFpori-Setup-1.4.0-Windows-x64.exe`);
-        setHref("dl-win-setup", `${rawBase}/PDFpori-Setup-1.4.0-Windows-x64.exe`);
-        setHref("dl-win-portable", `${rawBase}/PDFpori-1.4.0-Windows-x64-Portable.zip`);
-        setHref("dl-macos", `${repoUrl}/releases/download/v1.4.0/PDFpori-1.4.0-macOS-Universal.dmg`);
-        setHref("doc-rust", `${repoUrl}/blob/main/src-rust/main.rs`);
-        setHref("doc-req", `${repoUrl}/blob/main/REQUIREMENTS.md`);
-        setHref("footer-license", `${repoUrl}/blob/main/LICENSE`);
-
-        const cloneEl = document.getElementById("clone-cmd");
-        if (cloneEl) {
-          cloneEl.textContent = `git clone ${repoUrl}.git\ncd "${repo}"\ncargo build --release`;
-        }
-
-        const manifestEl = document.getElementById("update-manifest-url");
-        if (manifestEl && window.location.protocol.startsWith("http") && host.endsWith(".github.io")) {
-          manifestEl.textContent = `${window.location.origin}${window.location.pathname.replace(/index\.html$/, "")}update.json`;
-        }
-
-        // If a formal GitHub Release exists, automatically switch download buttons to its tag assets
-        fetch(`https://api.github.com/repos/${owner}/${repo}/releases/latest`)
-          .then(r => r.ok ? r.json() : null)
-          .then(rel => {
-            if (!rel || !Array.isArray(rel.assets) || rel.assets.length === 0) return;
-            const winExe = rel.assets.find(a => /setup.*.exe$/i.test(a.name)) || rel.assets.find(a => /.exe$/i.test(a.name) && !/^uninstall/i.test(a.name));
-            const winZip = rel.assets.find(a => /portable.*.zip$/i.test(a.name));
-            const macDmg = rel.assets.find(a => /\.dmg$/i.test(a.name)) || rel.assets.find(a => /macos.*\.zip$/i.test(a.name));
-            if (winExe) {
-              setHref("hero-win-setup", winExe.browser_download_url);
-              setHref("dl-win-setup", winExe.browser_download_url);
-            }
-            if (winZip) setHref("dl-win-portable", winZip.browser_download_url);
-            if (macDmg) setHref("dl-macos", macDmg.browser_download_url);
-            if (rel.html_url) setHref("hero-releases", rel.html_url);
-          })
-          .catch(() => {});
-      }
+          if (winExe) {
+            urls.winSetup = winExe.browser_download_url;
+            setHref("dl-win-setup", urls.winSetup);
+            const m = document.getElementById("win-setup-meta");
+            if (m) m.textContent = `${winExe.name} \u2022 ${formatMB(winExe.size)}`;
+          }
+          if (winZip) {
+            urls.winPortable = winZip.browser_download_url;
+            setHref("dl-win-portable", urls.winPortable);
+            const m = document.getElementById("win-port-meta");
+            if (m) m.textContent = `${winZip.name} \u2022 ${formatMB(winZip.size)}`;
+          }
+          if (macAsset) {
+            urls.macos = macAsset.browser_download_url;
+            setHref("dl-macos", urls.macos);
+            const m = document.getElementById("mac-meta");
+            if (m) m.textContent = `${macAsset.name} \u2022 ${formatMB(macAsset.size)}`;
+          }
+          updatePrimaryButton();
+        })
+        .catch(() => {});
     }
 
     let toastTimer = null;
     function copyText(text, msg) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast(msg || "Copied!")).catch(() => showToast(msg || "Copied!"));
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(msg || "Copied!"))
+          .catch(() => showToast(msg || "Copied!"));
       } else {
-        showToast(msg || "Copy unavailable");
+        showToast("Copy unavailable");
       }
     }
 
@@ -1098,8 +1505,7 @@ cargo build --release</pre>
       toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
     }
 
-    detectGitHubInfo();
+    detectPlatformAndSyncReleases();
   </script>
 </body>
 </html>
-

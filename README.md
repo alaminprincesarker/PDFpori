@@ -1,6 +1,17 @@
-# PDFpori (Native Rust Offline Desktop PDF Reader & Editor)
+# PDFpori (Native Rust Offline Desktop PDF Reader, Editor & OCR)
 
-PDFpori is a 100% offline native Rust desktop PDF reader and editor for Windows 10/11 (x64) and macOS, built with `tao`, `wry` (WebView2/WKWebView), `rfd`, and `rust-embed` into a self-contained native executable (`PDFpori.exe` / `PDFpori-Rust.exe`).
+**Official Download Website**: [https://alaminprincesarker.github.io/PDFpori/](https://alaminprincesarker.github.io/PDFpori/)
+
+PDFpori is a 100% offline native Rust desktop PDF reader, editor, and English/Bangla OCR suite for Windows 10/11 (x64) and macOS, built with `tao`, `wry` (WebView2/WKWebView), `PDFium`, `Tesseract`, `rfd`, and `rust-embed` into a self-contained native executable (`PDFpori.exe` / `PDFpori-Rust.exe`).
+
+## Direct Downloads (v1.4.0)
+
+| Platform | Package | Direct Download |
+| :--- | :--- | :--- |
+| **Windows 10/11 (x64)** | Installer (Recommended, 27.76 MB) | [Download `PDFpori-Setup-1.4.0-Windows-x64.exe`](https://github.com/alaminprincesarker/PDFpori/raw/main/release/PDFpori-Setup-1.4.0-Windows-x64.exe) |
+| **Windows 10/11 (x64)** | Portable ZIP (No Install, 27.06 MB) | [Download `PDFpori-1.4.0-Windows-x64-Portable.zip`](https://github.com/alaminprincesarker/PDFpori/raw/main/release/PDFpori-1.4.0-Windows-x64-Portable.zip) |
+| **macOS 11+ (ARM64 / Intel)** | macOS App Bundle & Installer | [Download `PDFpori-1.4.0-macOS-Installer.zip`](https://github.com/alaminprincesarker/PDFpori/raw/main/release/PDFpori-1.4.0-macOS-Installer.zip) |
+| **Windows Publisher Cert** | Public Certificate (`.cer`) | [Download `Md-Alamin-PDFpori-Publisher.cer`](https://github.com/alaminprincesarker/PDFpori/raw/main/release/Md-Alamin-PDFpori-Publisher.cer) |
 
 ## Documentation & Requirement Tracking
 - [Master Requirements & Change Tracker](REQUIREMENTS.md) — Functional requirements checklist and fast "Where to Edit What" index
